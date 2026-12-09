@@ -831,7 +831,7 @@
              VIEW 5B: MENU AMIL (MUZAKKI, MUSTAHIQ & PENYALURAN ZAKAT)
         ========================================================== -->
         <section id="view-amil" class="view-section hidden space-y-5">
-          <!-- Filter Wilayah (Mengikuti Data Desa & Kelompok) & Ekspor -->
+          <!-- Filter Wilayah (Mengikuti Data Desa & Kelompok) & Ekspor/Impor Khusus Amil -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="flex items-center gap-2.5 flex-wrap">
               <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
@@ -850,10 +850,21 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="exportAmilToExcel()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="downloadAmilExcelTemplate()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5" title="Unduh Template Excel Rapih Khusus Laporan Amil">
+                <i data-lucide="file-down" class="w-3.5 h-3.5 text-teal-700"></i>
+                <span>Template Amil .xlsx</span>
+              </button>
+
+              <label class="admin-petugas-only px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer" title="Impor Data Muzakki & Mustahiq Khusus Amil (.xlsx)">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>Impor Amil .xlsx</span>
+                <input type="file" accept=".xlsx,.xls" onchange="importAmilExcel(event)" class="hidden" />
+              </label>
+
+              <button type="button" onclick="exportAmilToExcel()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5" title="Ekspor Laporan Rekapitulasi, Muzakki & Mustahiq Amil (.xlsx)">
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                <span>Ekspor Rekap Amil .xlsx</span>
+                <span>Ekspor Amil .xlsx</span>
               </button>
             </div>
           </div>
@@ -1381,7 +1392,7 @@
                 </div>
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">Impor &amp; Ekspor Excel (.xlsx)</h3>
-                  <p class="text-xs text-slate-500">1 file Excel memperbarui seluruh laporan</p>
+                  <p class="text-xs text-slate-500">Khusus Keuangan, Rekap IR &amp; Sodaqoh Desa</p>
                 </div>
               </div>
 
@@ -1396,6 +1407,7 @@
                   <i data-lucide="download" class="w-4 h-4"></i>
                   <span>Unduh REKAPITULASI_JEPARA.xlsx</span>
                 </button>
+                <p class="text-[11px] text-slate-500 leading-relaxed">Catatan: Impor &amp; Ekspor laporan <strong>Amil</strong> tersedia terpisah di dalam menu <strong>Amil (Muzakki &amp; Mustahiq)</strong>.</p>
               </div>
             </div>
 
@@ -4866,6 +4878,443 @@ sikeuda-jepara/
       safeCreateIcons();
     }
 
+    // =========================================================================
+    // EKSPOR, TEMPLATE & IMPOR EXCEL KHUSUS LAPORAN AMIL (TERPISAH)
+    // =========================================================================
+    function buildAmilExcelWorkbook(isTemplateOnly = false) {
+      const y = getActiveYear();
+      const wb = XLSX.utils.book_new();
+
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+      const titleStyle = {
+        font: { name: 'Arial', sz: 13, bold: true, color: { rgb: '064E3B' } },
+        alignment: { horizontal: 'center', vertical: 'center' }
+      };
+      const subTitleStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '0F766E' } },
+        alignment: { horizontal: 'center', vertical: 'center' }
+      };
+      const headerStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '064E3B' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: thinBorder
+      };
+      const headerAccentStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '0F766E' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: thinBorder
+      };
+      const desaBannerStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '064E3B' } },
+        fill: { fgColor: { rgb: 'ECFDF5' } },
+        alignment: { horizontal: 'left', vertical: 'center' },
+        border: thinBorder
+      };
+      const subtotalStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '78350F' } },
+        fill: { fgColor: { rgb: 'FFFBEB' } },
+        border: thinBorder
+      };
+      const grandTotalStyle = {
+        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '064E3B' } },
+        border: thinBorder
+      };
+      const exampleRowStyle = {
+        font: { name: 'Arial', sz: 10, italic: true, color: { rgb: '0F766E' } },
+        fill: { fgColor: { rgb: 'F0FDFA' } },
+        border: thinBorder
+      };
+
+      const allMuzList = isTemplateOnly
+        ? []
+        : (appState.settings.amilMuzakki || [])
+            .filter(m => !m.tahun || String(m.tahun) === y)
+            .sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
+
+      const allMusList = isTemplateOnly
+        ? []
+        : (appState.settings.amilMustahiq || [])
+            .filter(m => !m.tahun || String(m.tahun) === y)
+            .sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
+
+      // -----------------------------------------------------------------------
+      // SHEET 1: REKAPITULASI AMIL PER DESA & KELOMPOK
+      // -----------------------------------------------------------------------
+      const rekapRows = [
+        [`REKAPITULASI AMIL (MUZAKKI & MUSTAHIQ) DAERAH JEPARA TAHUN ${y}`, ...new Array(8).fill('')],
+        ['PENGURUS DAERAH JEPARA — LAPORAN KHUSUS AMIL PER DESA & KELOMPOK', ...new Array(8).fill('')],
+        [],
+        ['NO', 'DESA / KELOMPOK', 'MUZAKKI (KK)', 'JIWA', 'MASUK BERAS (KG)', 'MASUK UANG (RP)', 'MUSTAHIQ', 'SALUR BERAS (KG)', 'SALUR UANG (RP)']
+      ];
+
+      const rekapDesaBannerRows = [];
+      const rekapSubtotalRows = [];
+      let gKk = 0, gJiwa = 0, gInBeras = 0, gInUang = 0, gMus = 0, gOutBeras = 0, gOutUang = 0;
+
+      appState.desas.forEach(desa => {
+        rekapDesaBannerRows.push(rekapRows.length);
+        rekapRows.push([`DESA ${desa.nama.toUpperCase()}`, ...new Array(8).fill('')]);
+
+        let dKk = 0, dJiwa = 0, dInBeras = 0, dInUang = 0, dMus = 0, dOutBeras = 0, dOutUang = 0;
+
+        const desaDirectMuz = allMuzList.filter(m => m.desaId === desa.id && !m.kelompokId);
+        const desaDirectMus = allMusList.filter(m => m.desaId === desa.id && !m.kelompokId);
+        if (desaDirectMuz.length > 0 || desaDirectMus.length > 0) {
+          const kKk = desaDirectMuz.length;
+          const kJiwa = desaDirectMuz.reduce((a, b) => a + (Number(b.jiwa) || 1), 0);
+          const kInBeras = desaDirectMuz.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+          const kInUang = desaDirectMuz.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+          const kMus = desaDirectMus.length;
+          const kOutBeras = desaDirectMus.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+          const kOutUang = desaDirectMus.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+
+          dKk += kKk; dJiwa += kJiwa; dInBeras += kInBeras; dInUang += kInUang;
+          dMus += kMus; dOutBeras += kOutBeras; dOutUang += kOutUang;
+
+          rekapRows.push(['•', `[Tingkat Desa] Desa ${desa.nama}`, kKk, kJiwa, kInBeras, kInUang, kMus, kOutBeras, kOutUang]);
+        }
+
+        (desa.kelompoks || []).forEach((klp, idx) => {
+          const kMuz = allMuzList.filter(m => m.kelompokId === klp.id);
+          const kMusList = allMusList.filter(m => m.kelompokId === klp.id);
+
+          const kKk = kMuz.length;
+          const kJiwa = kMuz.reduce((a, b) => a + (Number(b.jiwa) || 1), 0);
+          const kInBeras = kMuz.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+          const kInUang = kMuz.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+          const kMus = kMusList.length;
+          const kOutBeras = kMusList.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+          const kOutUang = kMusList.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+
+          dKk += kKk; dJiwa += kJiwa; dInBeras += kInBeras; dInUang += kInUang;
+          dMus += kMus; dOutBeras += kOutBeras; dOutUang += kOutUang;
+
+          rekapRows.push([idx + 1, klp.nama, kKk, kJiwa, kInBeras, kInUang, kMus, kOutBeras, kOutUang]);
+        });
+
+        gKk += dKk; gJiwa += dJiwa; gInBeras += dInBeras; gInUang += dInUang;
+        gMus += dMus; gOutBeras += dOutBeras; gOutUang += dOutUang;
+
+        rekapSubtotalRows.push(rekapRows.length);
+        rekapRows.push(['', `Subtotal Desa ${desa.nama}`, dKk, dJiwa, dInBeras, dInUang, dMus, dOutBeras, dOutUang]);
+      });
+
+      const rekapTotalRowIdx = rekapRows.length;
+      rekapRows.push(['', 'TOTAL KESELURUHAN AMIL', gKk, gJiwa, gInBeras, gInUang, gMus, gOutBeras, gOutUang]);
+
+      const wsRekap = XLSX.utils.aoa_to_sheet(rekapRows);
+      wsRekap['!cols'] = [
+        { wch: 6 }, { wch: 28 }, { wch: 15 }, { wch: 12 },
+        { wch: 18 }, { wch: 20 }, { wch: 14 }, { wch: 18 }, { wch: 20 }
+      ];
+      const rekapMerges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
+        { s: { r: rekapTotalRowIdx, c: 0 }, e: { r: rekapTotalRowIdx, c: 1 } }
+      ];
+      rekapDesaBannerRows.forEach(rIdx => {
+        rekapMerges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 8 } });
+      });
+      wsRekap['!merges'] = rekapMerges;
+      wsRekap['!rows'] = rekapRows.map((_, r) => ({ hpt: r === 0 ? 28 : r === 3 ? 30 : 22 }));
+
+      for (let c = 0; c < 9; c++) {
+        applyExcelCellStyle(wsRekap, 0, c, titleStyle);
+        applyExcelCellStyle(wsRekap, 1, c, subTitleStyle);
+        applyExcelCellStyle(wsRekap, 3, c, c >= 6 ? headerAccentStyle : headerStyle);
+      }
+
+      const bannerSet = new Set(rekapDesaBannerRows);
+      const subSet = new Set(rekapSubtotalRows);
+      for (let r = 4; r < rekapRows.length; r++) {
+        const isBanner = bannerSet.has(r);
+        const isSub = subSet.has(r);
+        const isGrand = r === rekapTotalRowIdx;
+
+        for (let c = 0; c < 9; c++) {
+          const isCount = c === 2 || c === 3 || c === 6;
+          const isDecimal = c === 4 || c === 7;
+          const isCurrency = c === 5 || c === 8;
+          const alignH = c === 0 || isCount ? 'center' : (isDecimal || isCurrency) ? 'right' : 'left';
+          const numFmt = isDecimal ? '#,##0.0' : (isCurrency || isCount) ? '#,##0' : null;
+
+          let st = {
+            font: { name: 'Arial', sz: 10, bold: c === 8 },
+            alignment: { horizontal: alignH, vertical: 'center' },
+            border: thinBorder
+          };
+          if (isBanner) st = desaBannerStyle;
+          else if (isSub) st = { ...subtotalStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+          else if (isGrand) st = { ...grandTotalStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+
+          applyExcelCellStyle(wsRekap, r, c, st, numFmt);
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAPITULASI AMIL');
+
+      // -----------------------------------------------------------------------
+      // SHEET 2: DATA MUZAKKI (PEMBERI ZAKAT)
+      // -----------------------------------------------------------------------
+      const firstDesa = appState.desas[0] || { nama: 'Utara', kelompoks: [{ nama: 'PENDEM 1' }] };
+      const firstKlp = (firstDesa.kelompoks && firstDesa.kelompoks[0]) ? firstDesa.kelompoks[0].nama : 'PENDEM 1';
+
+      const muzRows = [
+        [`DATA MUZAKKI (PEMBERI ZAKAT) DAERAH JEPARA TAHUN ${y}`, ...new Array(8).fill('')],
+        ['PENGURUS DAERAH JEPARA — LEMBAR PENCATATAN & IMPOR KHUSUS AMIL', ...new Array(8).fill('')],
+        [],
+        ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUZAKKI', 'JUMLAH JIWA', 'JENIS ZAKAT', 'BERAS (KG)', 'UANG (RP)', 'KETERANGAN']
+      ];
+
+      let muzExampleRows = [];
+      let muzTotalRowIdx = -1;
+
+      if (isTemplateOnly) {
+        muzExampleRows = [4, 5];
+        muzRows.push([1, `${y}-03-25`, `${firstKlp} (Desa ${firstDesa.nama})`, 'Contoh: H. Ahmad Fauzi (Hapus/Ganti Baris Ini)', 4, 'Zakat Fitrah', 10.0, 0, 'Zakat fitrah 4 jiwa @ 2,5 kg']);
+        muzRows.push([2, `${y}-03-25`, `Desa ${firstDesa.nama}`, 'Contoh: Bpk. Budi Santoso (Hapus/Ganti Baris Ini)', 1, 'Zakat Maal', 0, 500000, 'Setoran tingkat desa']);
+        for (let i = 3; i <= 12; i++) {
+          muzRows.push([i, '', '', '', '', '', '', '', '']);
+        }
+      } else {
+        let sumJiwa = 0, sumBeras = 0, sumUang = 0;
+        allMuzList.forEach((m, idx) => {
+          const jw = Number(m.jiwa) || 1;
+          const br = Number(m.beras) || 0;
+          const ug = Number(m.uang) || 0;
+          sumJiwa += jw;
+          sumBeras += br;
+          sumUang += ug;
+          muzRows.push([
+            idx + 1,
+            m.tanggal || '',
+            m.wilayah || '',
+            m.nama || '',
+            jw,
+            m.jenis || 'Zakat Fitrah',
+            br,
+            ug,
+            m.keterangan || ''
+          ]);
+        });
+        muzTotalRowIdx = muzRows.length;
+        muzRows.push(['', '', '', `TOTAL MUZAKKI (${allMuzList.length} KK)`, sumJiwa, '', sumBeras, sumUang, '']);
+      }
+
+      const wsMuz = XLSX.utils.aoa_to_sheet(muzRows);
+      wsMuz['!cols'] = [
+        { wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 30 },
+        { wch: 14 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 32 }
+      ];
+      const muzMerges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
+      ];
+      if (muzTotalRowIdx !== -1) {
+        muzMerges.push({ s: { r: muzTotalRowIdx, c: 0 }, e: { r: muzTotalRowIdx, c: 3 } });
+      }
+      wsMuz['!merges'] = muzMerges;
+      wsMuz['!rows'] = muzRows.map((_, r) => ({ hpt: r === 0 ? 28 : r === 3 ? 28 : 22 }));
+
+      for (let c = 0; c < 9; c++) {
+        applyExcelCellStyle(wsMuz, 0, c, titleStyle);
+        applyExcelCellStyle(wsMuz, 1, c, subTitleStyle);
+        applyExcelCellStyle(wsMuz, 3, c, headerAccentStyle);
+      }
+
+      const muzExSet = new Set(muzExampleRows);
+      for (let r = 4; r < muzRows.length; r++) {
+        const isEx = muzExSet.has(r);
+        const isTot = r === muzTotalRowIdx;
+        for (let c = 0; c < 9; c++) {
+          const isCenter = c === 0 || c === 1 || c === 4 || c === 5;
+          const isDecimal = c === 6;
+          const isCurrency = c === 7;
+          const alignH = isCenter ? 'center' : (isDecimal || isCurrency) ? 'right' : 'left';
+          const numFmt = isDecimal ? '#,##0.0' : (isCurrency || c === 4) ? '#,##0' : null;
+
+          let st = {
+            font: { name: 'Arial', sz: 10 },
+            alignment: { horizontal: alignH, vertical: 'center', wrapText: c === 8 },
+            border: thinBorder
+          };
+          if (isEx) st = { ...exampleRowStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+          else if (isTot) st = { ...grandTotalStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+
+          applyExcelCellStyle(wsMuz, r, c, st, numFmt);
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, wsMuz, 'DATA MUZAKKI');
+
+      // -----------------------------------------------------------------------
+      // SHEET 3: DATA MUSTAHIQ (PENERIMA ZAKAT)
+      // -----------------------------------------------------------------------
+      const musRows = [
+        [`DATA MUSTAHIQ (PENERIMA ZAKAT) DAERAH JEPARA TAHUN ${y}`, ...new Array(8).fill('')],
+        ['PENGURUS DAERAH JEPARA — LEMBAR PENYALURAN & IMPOR KHUSUS AMIL', ...new Array(8).fill('')],
+        [],
+        ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUSTAHIQ', 'GOLONGAN ASNAF', 'SALUR BERAS (KG)', 'SALUR UANG (RP)', 'STATUS PENYALURAN', 'KETERANGAN']
+      ];
+
+      let musExampleRows = [];
+      let musTotalRowIdx = -1;
+
+      if (isTemplateOnly) {
+        musExampleRows = [4, 5];
+        musRows.push([1, `${y}-03-27`, `${firstKlp} (Desa ${firstDesa.nama})`, 'Contoh: Ibu Siti Aminah (Hapus/Ganti Baris Ini)', 'Fakir', 5.0, 100000, 'Sudah Disalurkan', 'Paket sembako & santunan']);
+        musRows.push([2, `${y}-03-27`, `${firstKlp} (Desa ${firstDesa.nama})`, 'Contoh: Bpk. Slamet Riyadi (Hapus/Ganti Baris Ini)', 'Miskin', 5.0, 0, 'Belum Disalurkan', 'Dijadwalkan besok']);
+        for (let i = 3; i <= 12; i++) {
+          musRows.push([i, '', '', '', '', '', '', '', '']);
+        }
+      } else {
+        let sumBeras = 0, sumUang = 0;
+        allMusList.forEach((m, idx) => {
+          const br = Number(m.beras) || 0;
+          const ug = Number(m.uang) || 0;
+          sumBeras += br;
+          sumUang += ug;
+          musRows.push([
+            idx + 1,
+            m.tanggal || '',
+            m.wilayah || '',
+            m.nama || '',
+            m.asnaf || 'Fakir',
+            br,
+            ug,
+            m.status || 'Sudah Disalurkan',
+            m.keterangan || ''
+          ]);
+        });
+        musTotalRowIdx = musRows.length;
+        musRows.push(['', '', '', `TOTAL PENYALURAN MUSTAHIQ (${allMusList.length} Penerima)`, '', sumBeras, sumUang, '', '']);
+      }
+
+      const wsMus = XLSX.utils.aoa_to_sheet(musRows);
+      wsMus['!cols'] = [
+        { wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 30 },
+        { wch: 18 }, { wch: 17 }, { wch: 18 }, { wch: 20 }, { wch: 32 }
+      ];
+      const musMerges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
+      ];
+      if (musTotalRowIdx !== -1) {
+        musMerges.push({ s: { r: musTotalRowIdx, c: 0 }, e: { r: musTotalRowIdx, c: 4 } });
+      }
+      wsMus['!merges'] = musMerges;
+      wsMus['!rows'] = musRows.map((_, r) => ({ hpt: r === 0 ? 28 : r === 3 ? 28 : 22 }));
+
+      for (let c = 0; c < 9; c++) {
+        applyExcelCellStyle(wsMus, 0, c, titleStyle);
+        applyExcelCellStyle(wsMus, 1, c, subTitleStyle);
+        applyExcelCellStyle(wsMus, 3, c, headerStyle);
+      }
+
+      const musExSet = new Set(musExampleRows);
+      for (let r = 4; r < musRows.length; r++) {
+        const isEx = musExSet.has(r);
+        const isTot = r === musTotalRowIdx;
+        for (let c = 0; c < 9; c++) {
+          const isCenter = c === 0 || c === 1 || c === 4 || c === 7;
+          const isDecimal = c === 5;
+          const isCurrency = c === 6;
+          const alignH = isCenter ? 'center' : (isDecimal || isCurrency) ? 'right' : 'left';
+          const numFmt = isDecimal ? '#,##0.0' : isCurrency ? '#,##0' : null;
+
+          let st = {
+            font: { name: 'Arial', sz: 10 },
+            alignment: { horizontal: alignH, vertical: 'center', wrapText: c === 8 },
+            border: thinBorder
+          };
+          if (isEx) st = { ...exampleRowStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+          else if (isTot) st = { ...grandTotalStyle, alignment: { horizontal: alignH, vertical: 'center' } };
+
+          applyExcelCellStyle(wsMus, r, c, st, numFmt);
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, wsMus, 'DATA MUSTAHIQ');
+
+      // -----------------------------------------------------------------------
+      // SHEET 4: REFERENSI WILAYAH & KATEGORI (AGAR PENGISIAN TEMPLATE AKURAT)
+      // -----------------------------------------------------------------------
+      const refRows = [
+        ['REFERENSI PENGISIAN TEMPLATE AMIL DAERAH JEPARA', '', '', ''],
+        ['Gunakan nama Desa / Kelompok di bawah ini pada kolom DESA / KELOMPOK saat mengisi Excel', '', '', ''],
+        [],
+        ['FORMAT PENULISAN WILAYAH (DESA / KELOMPOK)', 'PILIHAN JENIS ZAKAT (MUZAKKI)', 'GOLONGAN ASNAF (MUSTAHIQ)', 'STATUS PENYALURAN']
+      ];
+
+      const wilayahRefList = [];
+      appState.desas.forEach(d => {
+        wilayahRefList.push(`Desa ${d.nama}`);
+        (d.kelompoks || []).forEach(k => {
+          wilayahRefList.push(`${k.nama} (Desa ${d.nama})`);
+        });
+      });
+
+      const jenisRefList = ['Zakat Fitrah', 'Zakat Maal', 'Fidyah', 'Infaq / Shodaqoh'];
+      const asnafRefList = ['Fakir', 'Miskin', 'Amil', 'Muallaf', 'Riqab', 'Gharimin', 'Fisabilillah', 'Ibnu Sabil'];
+      const statusRefList = ['Sudah Disalurkan', 'Belum Disalurkan'];
+
+      const maxRefLen = Math.max(wilayahRefList.length, jenisRefList.length, asnafRefList.length, statusRefList.length);
+      for (let i = 0; i < maxRefLen; i++) {
+        refRows.push([
+          wilayahRefList[i] || '',
+          jenisRefList[i] || '',
+          asnafRefList[i] || '',
+          statusRefList[i] || ''
+        ]);
+      }
+
+      const wsRef = XLSX.utils.aoa_to_sheet(refRows);
+      wsRef['!cols'] = [{ wch: 36 }, { wch: 26 }, { wch: 26 }, { wch: 24 }];
+      wsRef['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } }
+      ];
+      wsRef['!rows'] = refRows.map((_, r) => ({ hpt: r === 0 ? 26 : r === 3 ? 26 : 20 }));
+
+      for (let c = 0; c < 4; c++) {
+        applyExcelCellStyle(wsRef, 0, c, titleStyle);
+        applyExcelCellStyle(wsRef, 1, c, subTitleStyle);
+        applyExcelCellStyle(wsRef, 3, c, headerAccentStyle);
+      }
+      for (let r = 4; r < refRows.length; r++) {
+        for (let c = 0; c < 4; c++) {
+          applyExcelCellStyle(wsRef, r, c, {
+            font: { name: 'Arial', sz: 10 },
+            alignment: { horizontal: 'left', vertical: 'center' },
+            border: thinBorder
+          });
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, wsRef, 'REFERENSI WILAYAH');
+
+      return wb;
+    }
+
+    function downloadAmilExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, coba beberapa saat lagi.', 'error');
+        return;
+      }
+      try {
+        const y = getActiveYear();
+        const wb = buildAmilExcelWorkbook(true);
+        XLSX.writeFile(wb, `TEMPLATE_LAPORAN_AMIL_JEPARA_${y}.xlsx`);
+        showToast('Template Excel khusus Amil berhasil diunduh!', 'success');
+      } catch (e) {
+        showToast('Gagal membuat template Amil: ' + (e && e.message ? e.message : e), 'error');
+      }
+    }
+
     function exportAmilToExcel() {
       if (typeof XLSX === 'undefined') {
         showToast('Library Excel belum siap, coba beberapa saat lagi.', 'error');
@@ -4873,57 +5322,332 @@ sikeuda-jepara/
       }
       try {
         const y = getActiveYear();
-        const wb = XLSX.utils.book_new();
-        const muzList = (appState.settings.amilMuzakki || []).filter(m => !m.tahun || String(m.tahun) === y);
-        const musList = (appState.settings.amilMustahiq || []).filter(m => !m.tahun || String(m.tahun) === y);
-
-        const muzSheetData = [
-          [`DATA MUZAKKI DAERAH JEPARA TAHUN ${y}`],
-          [],
-          ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUZAKKI', 'JUMLAH JIWA', 'JENIS ZAKAT', 'BERAS (KG)', 'UANG (RP)', 'KETERANGAN'],
-          ...muzList.map((m, idx) => [
-            idx + 1,
-            m.tanggal || '',
-            m.wilayah || '',
-            m.nama || '',
-            Number(m.jiwa) || 1,
-            m.jenis || 'Zakat Fitrah',
-            Number(m.beras) || 0,
-            Number(m.uang) || 0,
-            m.keterangan || ''
-          ])
-        ];
-
-        const musSheetData = [
-          [`DATA MUSTAHIQ DAERAH JEPARA TAHUN ${y}`],
-          [],
-          ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUSTAHIQ', 'GOLONGAN ASNAF', 'SALUR BERAS (KG)', 'SALUR UANG (RP)', 'STATUS', 'KETERANGAN'],
-          ...musList.map((m, idx) => [
-            idx + 1,
-            m.tanggal || '',
-            m.wilayah || '',
-            m.nama || '',
-            m.asnaf || 'Fakir',
-            Number(m.beras) || 0,
-            Number(m.uang) || 0,
-            m.status || 'Sudah Disalurkan',
-            m.keterangan || ''
-          ])
-        ];
-
-        const wsMuz = XLSX.utils.aoa_to_sheet(muzSheetData);
-        wsMuz['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 30 }];
-        XLSX.utils.book_append_sheet(wb, wsMuz, 'DATA MUZAKKI');
-
-        const wsMus = XLSX.utils.aoa_to_sheet(musSheetData);
-        wsMus['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 30 }];
-        XLSX.utils.book_append_sheet(wb, wsMus, 'DATA MUSTAHIQ');
-
-        XLSX.writeFile(wb, `REKAP_AMIL_JEPARA_${y}.xlsx`);
-        showToast('File Excel Rekap Amil berhasil diunduh!', 'success');
+        const wb = buildAmilExcelWorkbook(false);
+        XLSX.writeFile(wb, `LAPORAN_AMIL_JEPARA_${y}.xlsx`);
+        showToast('Laporan Excel khusus Amil berhasil diunduh!', 'success');
       } catch (e) {
         showToast('Gagal mengekspor data Amil: ' + (e && e.message ? e.message : e), 'error');
       }
+    }
+
+    function resolveAmilWilayahFromExcel(rawWilayah) {
+      const cleanRaw = String(rawWilayah || '').trim();
+      const defaultDesa = appState.desas[0] || { id: '', nama: 'Utara', kelompoks: [] };
+
+      if (!cleanRaw) {
+        return {
+          desaId: defaultDesa.id,
+          kelompokId: '',
+          wilayah: `Desa ${defaultDesa.nama}`
+        };
+      }
+
+      // Cek apakah format "[Tingkat Desa] Desa Utara" atau "Desa Utara" tanpa nama kelompok
+      const strippedTingkat = cleanRaw.replace(/^\[tingkat\s+desa\]\s*/i, '').trim();
+      const directDesa = matchDesaByLabel(strippedTingkat);
+      if (directDesa && !cleanRaw.includes('(') && !cleanRaw.includes('—') && !cleanRaw.includes('-')) {
+        return {
+          desaId: directDesa.id,
+          kelompokId: '',
+          wilayah: `Desa ${directDesa.nama}`
+        };
+      }
+
+      // Ekstrak petunjuk desa jika ditulis "PENDEM 1 (Desa Utara)" atau "Desa Utara — PENDEM 1"
+      let preferredDesaId = '';
+      let candidateKlp = cleanRaw;
+
+      const parenMatch = cleanRaw.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if (parenMatch) {
+        candidateKlp = parenMatch[1].trim();
+        const dInParen = matchDesaByLabel(parenMatch[2]);
+        if (dInParen) preferredDesaId = dInParen.id;
+      } else if (cleanRaw.includes('—') || cleanRaw.includes(' - ')) {
+        const parts = cleanRaw.split(/\s*(?:—|-)\s*/);
+        const dFirst = matchDesaByLabel(parts[0]);
+        if (dFirst) {
+          preferredDesaId = dFirst.id;
+          candidateKlp = parts.slice(1).join(' ').trim();
+        } else {
+          candidateKlp = parts[0].trim();
+          const dSecond = matchDesaByLabel(parts[1]);
+          if (dSecond) preferredDesaId = dSecond.id;
+        }
+      }
+
+      const klpMatch = matchKelompokByLabel(candidateKlp, preferredDesaId);
+      if (klpMatch) {
+        return {
+          desaId: klpMatch.desa.id,
+          kelompokId: klpMatch.kelompok.id,
+          wilayah: `${klpMatch.kelompok.nama} (Desa ${klpMatch.desa.nama})`
+        };
+      }
+
+      if (preferredDesaId) {
+        const dObj = appState.desas.find(d => d.id === preferredDesaId);
+        if (dObj) {
+          return {
+            desaId: dObj.id,
+            kelompokId: '',
+            wilayah: `Desa ${dObj.nama}`
+          };
+        }
+      }
+
+      return {
+        desaId: defaultDesa.id,
+        kelompokId: '',
+        wilayah: cleanRaw
+      };
+    }
+
+    function normalizeAmilJenis(rawJenis) {
+      const low = String(rawJenis || '').trim().toLowerCase();
+      if (low.includes('maal') || low.includes('mal')) return 'Zakat Maal';
+      if (low.includes('fidyah')) return 'Fidyah';
+      if (low.includes('infaq') || low.includes('infak') || low.includes('shodaqoh') || low.includes('sodaqoh')) return 'Infaq / Shodaqoh';
+      return 'Zakat Fitrah';
+    }
+
+    function normalizeAmilAsnaf(rawAsnaf) {
+      const low = String(rawAsnaf || '').trim().toLowerCase();
+      const map = [
+        { key: 'miskin', val: 'Miskin' },
+        { key: 'amil', val: 'Amil' },
+        { key: 'muallaf', val: 'Muallaf' },
+        { key: 'mualaf', val: 'Muallaf' },
+        { key: 'riqab', val: 'Riqab' },
+        { key: 'gharim', val: 'Gharimin' },
+        { key: 'sabil', val: 'Fisabilillah' },
+        { key: 'ibnu', val: 'Ibnu Sabil' },
+        { key: 'fakir', val: 'Fakir' }
+      ];
+      const found = map.find(item => low.includes(item.key));
+      return found ? found.val : 'Fakir';
+    }
+
+    function parseAmilMuzakkiSheet(rows, targetYear) {
+      let headerIdx = -1;
+      let colTgl = 1, colWilayah = 2, colNama = 3, colJiwa = 4, colJenis = 5, colBeras = 6, colUang = 7, colKet = 8;
+
+      for (let r = 0; r < Math.min(12, rows.length); r++) {
+        const up = rows[r].map(c => String(c || '').trim().toUpperCase());
+        const namaIdx = up.findIndex(c => c.includes('MUZAKKI') || c === 'NAMA');
+        if (namaIdx !== -1) {
+          headerIdx = r;
+          colNama = namaIdx;
+          const tIdx = up.findIndex(c => c.includes('TANGGAL') || c === 'TGL');
+          const wIdx = up.findIndex(c => c.includes('DESA') || c.includes('KELOMPOK') || c.includes('WILAYAH'));
+          const jwIdx = up.findIndex(c => c.includes('JIWA'));
+          const jnIdx = up.findIndex(c => c.includes('JENIS'));
+          const brIdx = up.findIndex(c => c.includes('BERAS'));
+          const ugIdx = up.findIndex(c => c.includes('UANG') || c.includes('NOMINAL'));
+          const ktIdx = up.findIndex(c => c.includes('KETERANGAN') || c === 'KET');
+
+          if (tIdx !== -1) colTgl = tIdx;
+          if (wIdx !== -1) colWilayah = wIdx;
+          if (jwIdx !== -1) colJiwa = jwIdx;
+          if (jnIdx !== -1) colJenis = jnIdx;
+          if (brIdx !== -1) colBeras = brIdx;
+          if (ugIdx !== -1) colUang = ugIdx;
+          if (ktIdx !== -1) colKet = ktIdx;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return null;
+
+      const parsedList = [];
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const namaRaw = String(row[colNama] || '').trim();
+        const namaUp = namaRaw.toUpperCase();
+        if (!namaRaw || namaUp.startsWith('TOTAL') || namaUp.startsWith('JUMLAH')) continue;
+
+        const berasVal = parseExcelNumericCell(row[colBeras]);
+        const uangVal = parseExcelNumericCell(row[colUang]);
+        if (berasVal <= 0 && uangVal <= 0) continue;
+
+        const tgl = normalizeExcelDate(row[colTgl], targetYear);
+        const jiwaVal = Math.max(1, Math.round(parseExcelNumericCell(row[colJiwa])) || 1);
+        const jenisVal = normalizeAmilJenis(row[colJenis]);
+        const ketVal = String(row[colKet] || '').trim();
+        const resolved = resolveAmilWilayahFromExcel(row[colWilayah]);
+
+        parsedList.push({
+          id: `muz_imp_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
+          tahun: tgl.slice(0, 4) || targetYear,
+          tanggal: tgl,
+          desaId: resolved.desaId,
+          kelompokId: resolved.kelompokId,
+          wilayah: resolved.wilayah,
+          nama: namaRaw,
+          jiwa: jiwaVal,
+          jenis: jenisVal,
+          beras: berasVal,
+          uang: uangVal,
+          keterangan: ketVal
+        });
+      }
+
+      return parsedList;
+    }
+
+    function parseAmilMustahiqSheet(rows, targetYear) {
+      let headerIdx = -1;
+      let colTgl = 1, colWilayah = 2, colNama = 3, colAsnaf = 4, colBeras = 5, colUang = 6, colStatus = 7, colKet = 8;
+
+      for (let r = 0; r < Math.min(12, rows.length); r++) {
+        const up = rows[r].map(c => String(c || '').trim().toUpperCase());
+        const namaIdx = up.findIndex(c => c.includes('MUSTAHIQ') || c.includes('PENERIMA') || c === 'NAMA');
+        if (namaIdx !== -1) {
+          headerIdx = r;
+          colNama = namaIdx;
+          const tIdx = up.findIndex(c => c.includes('TANGGAL') || c === 'TGL');
+          const wIdx = up.findIndex(c => c.includes('DESA') || c.includes('KELOMPOK') || c.includes('WILAYAH'));
+          const asIdx = up.findIndex(c => c.includes('ASNAF') || c.includes('GOLONGAN'));
+          const brIdx = up.findIndex(c => c.includes('BERAS'));
+          const ugIdx = up.findIndex(c => c.includes('UANG') || c.includes('NOMINAL'));
+          const stIdx = up.findIndex(c => c.includes('STATUS'));
+          const ktIdx = up.findIndex(c => c.includes('KETERANGAN') || c === 'KET');
+
+          if (tIdx !== -1) colTgl = tIdx;
+          if (wIdx !== -1) colWilayah = wIdx;
+          if (asIdx !== -1) colAsnaf = asIdx;
+          if (brIdx !== -1) colBeras = brIdx;
+          if (ugIdx !== -1) colUang = ugIdx;
+          if (stIdx !== -1) colStatus = stIdx;
+          if (ktIdx !== -1) colKet = ktIdx;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return null;
+
+      const parsedList = [];
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const namaRaw = String(row[colNama] || '').trim();
+        const namaUp = namaRaw.toUpperCase();
+        if (!namaRaw || namaUp.startsWith('TOTAL') || namaUp.startsWith('JUMLAH')) continue;
+
+        const tgl = normalizeExcelDate(row[colTgl], targetYear);
+        const asnafVal = normalizeAmilAsnaf(row[colAsnaf]);
+        const berasVal = parseExcelNumericCell(row[colBeras]);
+        const uangVal = parseExcelNumericCell(row[colUang]);
+        const statusRaw = String(row[colStatus] || '').trim().toLowerCase();
+        const statusVal = statusRaw.includes('belum') ? 'Belum Disalurkan' : 'Sudah Disalurkan';
+        const ketVal = String(row[colKet] || '').trim();
+        const resolved = resolveAmilWilayahFromExcel(row[colWilayah]);
+
+        parsedList.push({
+          id: `mus_imp_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
+          tahun: tgl.slice(0, 4) || targetYear,
+          tanggal: tgl,
+          desaId: resolved.desaId,
+          kelompokId: resolved.kelompokId,
+          wilayah: resolved.wilayah,
+          nama: namaRaw,
+          asnaf: asnafVal,
+          beras: berasVal,
+          uang: uangVal,
+          status: statusVal,
+          keterangan: ketVal
+        });
+      }
+
+      return parsedList;
+    }
+
+    function importAmilExcel(event) {
+      if (!canModifyData()) {
+        showToast('Akses ditolak: Akun Keimaman (Viewer) tidak dapat mengimpor data Amil.', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, coba beberapa saat lagi.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheetNames = wb.SheetNames || [];
+          if (sheetNames.length === 0) {
+            showToast('File Excel kosong (tidak memiliki sheet).', 'error');
+            return;
+          }
+
+          const targetYear = getActiveYear();
+          let importedMuzakki = null;
+          let importedMustahiq = null;
+
+          sheetNames.forEach(sName => {
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[sName], { header: 1, defval: '' });
+            if (!rows || rows.length === 0) return;
+
+            const sUp = sName.toUpperCase();
+            const topText = rows.slice(0, 6).map(r => r.join(' ').toUpperCase()).join(' ');
+
+            if (sUp.includes('MUZAKKI') || topText.includes('NAMA MUZAKKI')) {
+              const res = parseAmilMuzakkiSheet(rows, targetYear);
+              if (res !== null) importedMuzakki = res;
+            } else if (sUp.includes('MUSTAHIQ') || topText.includes('NAMA MUSTAHIQ')) {
+              const res = parseAmilMustahiqSheet(rows, targetYear);
+              if (res !== null) importedMustahiq = res;
+            }
+          });
+
+          if (importedMuzakki === null && importedMustahiq === null) {
+            showToast('Format sheet Excel Amil tidak dikenali. Gunakan file hasil "Template Amil .xlsx" atau "Ekspor Amil .xlsx".', 'error');
+            return;
+          }
+
+          if (!Array.isArray(appState.settings.amilMuzakki)) appState.settings.amilMuzakki = [];
+          if (!Array.isArray(appState.settings.amilMustahiq)) appState.settings.amilMustahiq = [];
+
+          if (importedMuzakki !== null) {
+            appState.settings.amilMuzakki = [
+              ...appState.settings.amilMuzakki.filter(m => m.tahun && String(m.tahun) !== targetYear),
+              ...importedMuzakki
+            ];
+          }
+
+          if (importedMustahiq !== null) {
+            appState.settings.amilMustahiq = [
+              ...appState.settings.amilMustahiq.filter(m => m.tahun && String(m.tahun) !== targetYear),
+              ...importedMustahiq
+            ];
+          }
+
+          saveLocalStateOnly();
+          renderAmilView();
+
+          const summaryParts = [];
+          if (importedMuzakki !== null) summaryParts.push(`${importedMuzakki.length} Muzakki`);
+          if (importedMustahiq !== null) summaryParts.push(`${importedMustahiq.length} Mustahiq`);
+
+          showToast(`Impor Amil berhasil (${summaryParts.join(' & ')}) untuk Tahun ${targetYear}!`, 'success');
+
+          if (supabaseClient) {
+            await syncConfigToSupabase();
+            await broadcastSyncSignal(`Data Amil (${summaryParts.join(' & ')}) diimpor`, targetYear);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal mengimpor Excel Amil: ' + (err && err.message ? err.message : 'Format tidak sesuai'), 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     // =========================================================================
