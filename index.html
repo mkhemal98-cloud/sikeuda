@@ -22,6 +22,9 @@
   <!-- SheetJS (xlsx-js-style untuk ekspor & impor Excel terpadu) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
+  <!-- JSZip (untuk mengunduh 1 paket folder proyek web siap deploy) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
   <!-- Supabase JS SDK v2 (Database & Realtime Multi-Perangkat) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -182,7 +185,7 @@
     <!-- BACKDROP MENU DESKTOP -->
     <div id="desktop-menu-backdrop" onclick="closeDesktopMenu()" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-30 transition-opacity"></div>
 
-    <!-- SIDEBAR DESKTOP (TERPLOT RAPI: TRANSAKSI KAS & MENU LAPORAN) -->
+    <!-- SIDEBAR DESKTOP -->
     <aside id="sidebar-desktop" class="hidden lg:flex lg:flex-col w-72 fixed inset-y-0 left-0 bg-emerald-950 text-white z-40 border-r border-emerald-900 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out">
       <div class="px-5 py-5 border-b border-emerald-900/80 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -245,8 +248,8 @@
         </button>
 
         <button onclick="navigateTo('backup')" data-nav="backup" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-emerald-100 hover:bg-emerald-900/70">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4 flex-shrink-0"></i>
-          <span>Impor &amp; Ekspor Excel</span>
+          <i data-lucide="folder-archive" class="w-4 h-4 flex-shrink-0"></i>
+          <span>Excel, Backup &amp; Folder</span>
         </button>
       </nav>
 
@@ -769,7 +772,7 @@
               </div>
               <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5">
                 <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-emerald-700"></i>
-                <select id="filter-sdq-month" onchange="renderSodaqohMatrix()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
+                <select id="filter-sdq-month" onchange="onSdqMonthFilterChange()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
               </div>
             </div>
 
@@ -1045,43 +1048,66 @@
         </section>
 
         <!-- =========================================================
-             VIEW 8: IMPOR & EKSPOR EXCEL (.XLSX) & BACKUP JSON
+             VIEW 8: IMPOR & EKSPOR EXCEL (.XLSX), BACKUP JSON & PAKET FOLDER WEB
         ========================================================== -->
         <section id="view-backup" class="view-section hidden space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- KARTU 1: EXCEL TERPADU -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
                   <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h3 class="text-sm font-bold text-slate-900">Impor &amp; Ekspor Excel Terpadu (.xlsx)</h3>
-                  <p class="text-xs text-slate-500">1 file Excel otomatis memperbarui Pemasukan, Pengeluaran, Rekap IR &amp; Sodaqoh Desa</p>
+                  <h3 class="text-sm font-bold text-slate-900">Impor &amp; Ekspor Excel (.xlsx)</h3>
+                  <p class="text-xs text-slate-500">1 file Excel memperbarui seluruh laporan</p>
                 </div>
               </div>
 
               <div class="space-y-2.5">
-                <label class="admin-petugas-only w-full py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
+                <label class="admin-petugas-only w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
                   <i data-lucide="upload" class="w-4 h-4 text-amber-700"></i>
-                  <span>Impor Satu File Excel (.xlsx) Semua Laporan</span>
+                  <span>Impor Satu File Excel (.xlsx)</span>
                   <input type="file" accept=".xlsx,.xls" onchange="importUnifiedExcel(event)" class="hidden" />
                 </label>
 
-                <button onclick="exportToExcelTemplate()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
+                <button onclick="exportToExcelTemplate()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
                   <i data-lucide="download" class="w-4 h-4"></i>
-                  <span>Unduh REKAPITULASI_DAERAH_JEPARA.xlsx</span>
+                  <span>Unduh REKAPITULASI_JEPARA.xlsx</span>
                 </button>
               </div>
             </div>
 
+            <!-- KARTU 2: UNDUH 1 FOLDER PROYEK WEB (.ZIP) -->
+            <div class="bg-white rounded-2xl p-5 border border-sky-200 shadow-xs space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="folder-archive" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Paket Folder Aplikasi Web (.zip)</h3>
+                  <p class="text-xs text-slate-500">Berisi <code class="font-mono">index.html</code>, <code class="font-mono">supabase/schema.sql</code>, <code class="font-mono">_headers</code> &amp; <code class="font-mono">README.md</code></p>
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                <button type="button" onclick="downloadProjectFolderZip()" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
+                  <i data-lucide="folder-down" class="w-4 h-4"></i>
+                  <span>Unduh 1 Folder Web (sikeuda-jepara.zip)</span>
+                </button>
+                <p class="text-[11px] text-slate-500 leading-relaxed">Ekstrak file <code class="font-mono">.zip</code> ini untuk mendapatkan 1 folder utuh siap unggah ke GitHub &amp; Cloudflare Pages.</p>
+              </div>
+            </div>
+
+            <!-- KARTU 3: CADANGAN DATABASE JSON & RESET -->
             <div class="admin-petugas-only bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
                   <i data-lucide="database" class="w-5 h-5"></i>
                 </div>
                 <div>
                   <h3 class="text-sm font-bold text-slate-900">Cadangan Database &amp; Reset</h3>
-                  <p class="text-xs text-slate-500">Unduh salinan JSON atau kosongkan data tahun aktif</p>
+                  <p class="text-xs text-slate-500">Unduh salinan JSON atau kosongkan tahun aktif</p>
                 </div>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -1411,9 +1437,49 @@ CREATE POLICY "sikeuda_pemasukan_all" ON public.sikeuda_pemasukan FOR ALL USING 
 DROP POLICY IF EXISTS "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran;
 CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL USING (true) WITH CHECK (true);`;
 
+    const CLOUDFLARE_HEADERS_CONTENT = `/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+`;
+
+    const PROJECT_README_CONTENT = `# SiKeuDa Jepara — Sistem Pencatatan Keuangan Daerah Jepara
+
+Aplikasi web pencatatan dan pelaporan keuangan daerah Jepara berbasis **Single-Page Web App**, **Supabase Realtime**, dan **Cloudflare Pages**.
+
+## Struktur Folder Proyek
+
+\`\`\`text
+sikeuda-jepara/
+├── index.html              # Aplikasi Web Utama (UI, Logika, & Koneksi Supabase Realtime)
+├── supabase/
+│   └── schema.sql          # Skrip SQL Setup Tabel, RLS & Publikasi Realtime Supabase
+├── _headers                # Konfigurasi Cache & Keamanan Cloudflare Pages
+└── README.md               # Dokumentasi & Panduan Deployment
+\`\`\`
+
+## Langkah Pemasangan
+
+1. **Setup Database Supabase**:
+   - Buka Supabase Dashboard -> **SQL Editor** -> **New query**.
+   - Salin seluruh isi file \`supabase/schema.sql\`, tempel, lalu klik **Run**.
+
+2. **Unggah Folder ke GitHub**:
+   - Buat repositori baru bernama \`sikeuda-jepara\`.
+   - Unggah seluruh isi folder ini (\`index.html\`, \`supabase/schema.sql\`, \`_headers\`, \`README.md\`).
+
+3. **Deploy ke Cloudflare Pages**:
+   - Masuk ke Cloudflare Dashboard -> **Workers & Pages** -> **Create** -> **Pages** -> **Connect to Git**.
+   - Pilih repositori \`sikeuda-jepara\`, biarkan Build Command kosong, dan klik **Save and Deploy**.
+`;
+
     const CURRENT_REAL_YEAR = new Date().getFullYear();
     const DEVICE_CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10);
 
+    let INITIAL_CLEAN_HTML = '';
     let appState = null;
     let currentUser = null;
     let activeView = 'dashboard';
@@ -1429,9 +1495,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     let cloudDbErrorMsg = '';
     let cloudWriteDepth = 0;
     let realtimeRefreshTimer = null;
+    let realtimePullVerifyTimer = null;
     let realtimeToastMessage = '';
     let onlineDeviceCount = 1;
     let backgroundSyncTimer = null;
+    let importRowSeq = 0;
     const recentLocalMutations = new Map();
 
     // =========================================================================
@@ -1798,6 +1866,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
           adminPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Realtime Aktif (${onlineDeviceCount} Perangkat)`;
         }
+        if (adminStatus) {
+          adminStatus.textContent = 'Seluruh perangkat Admin, Petugas & Keimaman tersinkron otomatis secara real-time.';
+        }
       } else if (supabaseClient) {
         if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
         if (textEl) textEl.textContent = 'Sinkronisasi Aktif';
@@ -1806,21 +1877,24 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
           adminPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span>Terhubung`;
         }
+        if (adminStatus) {
+          adminStatus.textContent = 'Terhubung ke server Supabase. Sinkronisasi data aktif.';
+        }
       } else {
         if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-slate-400';
         if (textEl) textEl.textContent = 'Mode Lokal';
+        if (mobBadge) mobBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Mode Lokal`;
         if (adminPill) {
-          adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
-          adminPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span>Belum Terhubung`;
+          adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700';
+          adminPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span>Mode Lokal`;
         }
-      }
-
-      if (adminStatus && appState?.settings?.lastSyncAt) {
-        adminStatus.textContent = `Sinkronisasi terakhir: ${appState.settings.lastSyncAt} • Perubahan antar perangkat diperbarui otomatis.`;
+        if (adminStatus) {
+          adminStatus.textContent = 'Aplikasi berjalan menggunakan penyimpanan lokal browser ini.';
+        }
       }
     }
 
-    function scheduleRealtimeUiRefresh(toastMsg) {
+    function scheduleRealtimeUiRefresh(toastMsg, shouldVerifyPull = false) {
       if (toastMsg) realtimeToastMessage = toastMsg;
       clearTimeout(realtimeRefreshTimer);
       realtimeRefreshTimer = setTimeout(() => {
@@ -1834,9 +1908,18 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }
         }
       }, 350);
+
+      if (shouldVerifyPull && supabaseClient) {
+        clearTimeout(realtimePullVerifyTimer);
+        realtimePullVerifyTimer = setTimeout(() => {
+          if (cloudWriteDepth === 0) {
+            pullAllFromSupabase(true);
+          }
+        }, 1200);
+      }
     }
 
-    async function broadcastSyncSignal(reasonText, syncedYear) {
+    async function broadcastSyncSignal(reasonText, syncedYear, syncedSdqMonth = null) {
       if (!supabaseClient || !realtimeChannel) return;
       try {
         await realtimeChannel.send({
@@ -1847,6 +1930,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             by: currentUser ? currentUser.nama : 'Pengguna',
             reason: reasonText || 'Data keuangan diperbarui',
             year: syncedYear || getActiveYear(),
+            sdqMonth: syncedSdqMonth !== null && syncedSdqMonth !== undefined ? String(syncedSdqMonth) : null,
             ts: Date.now()
           }
         });
@@ -1903,6 +1987,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (payload.year) {
             appState.activeYear = String(payload.year);
           }
+          if (payload.sdqMonth !== null && payload.sdqMonth !== undefined) {
+            appState.settings.syncedSdqMonth = String(payload.sdqMonth);
+            const monthSel = document.getElementById('filter-sdq-month');
+            if (monthSel) monthSel.value = String(payload.sdqMonth);
+          }
           await pullAllFromSupabase(true);
           if (currentUser) {
             showToast(`${payload.reason || 'Data diperbarui'} oleh ${payload.by || 'Pengguna'}`, 'info');
@@ -1949,9 +2038,18 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       }
       if (cfgRow.settings && typeof cfgRow.settings === 'object') {
         const prevSyncYear = appState.settings.syncedActiveYear;
+        const prevSyncSdqMonth = appState.settings.syncedSdqMonth;
         Object.assign(appState.settings, cfgRow.settings);
         if (cfgRow.settings.syncedActiveYear && cfgRow.settings.syncedActiveYear !== prevSyncYear) {
           appState.activeYear = String(cfgRow.settings.syncedActiveYear);
+        }
+        if (
+          cfgRow.settings.syncedSdqMonth !== undefined &&
+          cfgRow.settings.syncedSdqMonth !== null &&
+          String(cfgRow.settings.syncedSdqMonth) !== String(prevSyncSdqMonth)
+        ) {
+          const monthSel = document.getElementById('filter-sdq-month');
+          if (monthSel) monthSel.value = String(cfgRow.settings.syncedSdqMonth);
         }
         changed = true;
       }
@@ -2019,7 +2117,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
       saveLocalStateOnly();
       if (currentUser) {
-        scheduleRealtimeUiRefresh('Data pemasukan diperbarui secara real-time');
+        scheduleRealtimeUiRefresh('Data pemasukan & Sodaqoh diperbarui secara real-time', true);
       }
     }
 
@@ -2053,7 +2151,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
       saveLocalStateOnly();
       if (currentUser) {
-        scheduleRealtimeUiRefresh('Data pengeluaran diperbarui secara real-time');
+        scheduleRealtimeUiRefresh('Data pengeluaran diperbarui secara real-time', true);
       }
     }
 
@@ -2104,13 +2202,40 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       );
     }
 
+    async function fetchAllTableRowsPaginated(tableName) {
+      const pageSize = 1000;
+      let allRows = [];
+      let from = 0;
+
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from(tableName)
+          .select('*')
+          .order('id', { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) {
+          return { data: null, error };
+        }
+        if (Array.isArray(data) && data.length > 0) {
+          allRows = allRows.concat(data);
+        }
+        if (!data || data.length < pageSize) {
+          break;
+        }
+        from += pageSize;
+      }
+
+      return { data: allRows, error: null };
+    }
+
     async function pullAllFromSupabase(silent = true) {
       if (!supabaseClient || cloudWriteDepth > 0) return false;
       try {
         const [cfgRes, inRes, outRes] = await Promise.all([
           supabaseClient.from('sikeuda_config').select('*').eq('id', 'main').maybeSingle(),
-          supabaseClient.from('sikeuda_pemasukan').select('*').limit(10000),
-          supabaseClient.from('sikeuda_pengeluaran').select('*').limit(10000)
+          fetchAllTableRowsPaginated('sikeuda_pemasukan'),
+          fetchAllTableRowsPaginated('sikeuda_pengeluaran')
         ]);
 
         const firstErr = cfgRes.error || inRes.error || outRes.error;
@@ -2125,7 +2250,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         cloudDbReady = true;
         cloudDbErrorMsg = '';
 
-        // Jika server benar-benar baru/kosong (!cfgRes.data & 0 transaksi) namun perangkat lokal Admin/Petugas sudah punya data, unggah ke server agar tidak terhapus
         const serverHasNoData = !cfgRes.data && inRes.data.length === 0 && outRes.data.length === 0;
         if (serverHasNoData && canModifyData() && hasAnyLocalTransactions()) {
           await pushAllLocalToSupabase(true);
@@ -2142,9 +2266,18 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }
           if (cfgRes.data.settings && typeof cfgRes.data.settings === 'object') {
             const prevSyncedYr = appState.settings.syncedActiveYear;
+            const prevSyncedSdqMonth = appState.settings.syncedSdqMonth;
             Object.assign(appState.settings, cfgRes.data.settings);
             if (cfgRes.data.settings.syncedActiveYear && cfgRes.data.settings.syncedActiveYear !== prevSyncedYr) {
               appState.activeYear = String(cfgRes.data.settings.syncedActiveYear);
+            }
+            if (
+              cfgRes.data.settings.syncedSdqMonth !== undefined &&
+              cfgRes.data.settings.syncedSdqMonth !== null &&
+              String(cfgRes.data.settings.syncedSdqMonth) !== String(prevSyncedSdqMonth)
+            ) {
+              const monthSel = document.getElementById('filter-sdq-month');
+              if (monthSel) monthSel.value = String(cfgRes.data.settings.syncedSdqMonth);
             }
           }
           if (cfgRes.data.year_saldo_awal && typeof cfgRes.data.year_saldo_awal === 'object') {
@@ -2318,6 +2451,42 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         showToast('Skrip SQL berhasil disalin ke clipboard!', 'success');
       } catch (e) {
         showToast('Gagal menyalin otomatis, silakan tekan Ctrl+C.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // UNDUH 1 FOLDER PROYEK WEB (.ZIP) SIAP UNGGAH GITHUB & CLOUDFLARE PAGES
+    // =========================================================================
+    async function downloadProjectFolderZip() {
+      if (typeof JSZip === 'undefined') {
+        showToast('Library pembuat ZIP belum siap, periksa koneksi internet Anda.', 'error');
+        return;
+      }
+
+      try {
+        const zip = new JSZip();
+        const rootFolder = zip.folder('sikeuda-jepara');
+        const htmlContent = INITIAL_CLEAN_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+
+        rootFolder.file('index.html', htmlContent);
+        rootFolder.folder('supabase').file('schema.sql', SUPABASE_SQL_SCRIPT);
+        rootFolder.file('_headers', CLOUDFLARE_HEADERS_CONTENT);
+        rootFolder.file('README.md', PROJECT_README_CONTENT);
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sikeuda-jepara.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast('Paket folder proyek web (sikeuda-jepara.zip) berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat paket folder ZIP: ' + (err && err.message ? err.message : err), 'error');
       }
     }
 
@@ -2764,7 +2933,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         sodaqoh: ['Laporan — Sodaqoh Desa', 'Rekapitulasi Sodakoh Desa per Kelompok & Jenis Setoran', 'LAPORAN SODAKOH DESA DAERAH JEPARA'],
         master: ['Data Desa & Kelompok', 'Pengaturan Saldo Awal, Pengurus & Wilayah Desa Jepara', 'DATA WILAYAH DESA & KELOMPOK JEPARA'],
         akun: [isAdminRole() ? 'Pengguna & Cloud Realtime' : 'Profil Akun', 'Pengelolaan Akun Pengguna & Koneksi Server Real-Time', 'MANAJEMEN PENGGUNA SIKEUDA JEPARA'],
-        backup: ['Impor & Ekspor Excel', 'Impor Satu File Excel Terpadu (.xlsx) & Unduh Laporan', 'EKSPOR LAPORAN KEUANGAN DAERAH JEPARA']
+        backup: ['Excel, Backup & Folder Web', 'Impor/Ekspor Excel (.xlsx), Backup JSON & Unduh Paket Folder Web', 'EKSPOR LAPORAN KEUANGAN DAERAH JEPARA']
       };
 
       const meta = metaMap[viewId] || metaMap.dashboard;
@@ -2862,20 +3031,33 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const filterInMonth = document.getElementById('filter-in-month');
       const filterOutMonth = document.getElementById('filter-out-month');
-      const filterSdqMonth = document.getElementById('filter-sdq-month');
       if (filterInMonth) {
-        const prevInMonth = filterInMonth.value || 'ALL';
+        const prevInM = filterInMonth.value || 'ALL';
         filterInMonth.innerHTML = monthOptions;
-        filterInMonth.value = prevInMonth;
+        filterInMonth.value = prevInM;
       }
       if (filterOutMonth) {
-        const prevOutMonth = filterOutMonth.value || 'ALL';
+        const prevOutM = filterOutMonth.value || 'ALL';
         filterOutMonth.innerHTML = monthOptions;
-        filterOutMonth.value = prevOutMonth;
+        filterOutMonth.value = prevOutM;
       }
+
+      const filterSdqMonth = document.getElementById('filter-sdq-month');
       if (filterSdqMonth) {
-        const curVal = filterSdqMonth.value || String(new Date().getMonth());
-        filterSdqMonth.innerHTML = MONTHS_FULL.map((m, idx) => `<option value="${idx}">${m}</option>`).join('') +
+        const yd = getActiveYearData();
+        const sdqTypesSet = new Set([...SDQ_GROUP_COLUMNS, ...SDQ_DESA_ROWS]);
+        const monthsWithSdq = new Set();
+        (yd.pemasukan || []).forEach(item => {
+          if (sdqTypesSet.has(item.uraianJenis) && (Number(item.nominal) || 0) > 0) {
+            monthsWithSdq.add(getMonthIndexFromDateStr(item.tanggal));
+          }
+        });
+
+        const preferredDefault = appState.settings?.syncedSdqMonth !== undefined && appState.settings?.syncedSdqMonth !== null
+          ? String(appState.settings.syncedSdqMonth)
+          : String(new Date().getMonth());
+        const curVal = filterSdqMonth.value || preferredDefault;
+        filterSdqMonth.innerHTML = MONTHS_FULL.map((m, idx) => `<option value="${idx}">${m}${monthsWithSdq.has(idx) ? ' ✓' : ''}</option>`).join('') +
           `<option value="ALL">REKAP SETAHUN PENUH</option>`;
         filterSdqMonth.value = curVal;
       }
@@ -2909,8 +3091,17 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (nom) nom.focus();
     }
 
+    function onSdqMonthFilterChange() {
+      const monthSel = document.getElementById('filter-sdq-month');
+      if (monthSel && canModifyData()) {
+        appState.settings.syncedSdqMonth = monthSel.value;
+        saveLocalStateOnly();
+      }
+      renderSodaqohMatrix();
+    }
+
     // =========================================================================
-    // KALKULASI OTOMATIS IR KELOMPOK & SODAQOH DESA
+    // KALKULASI OTOMATIS REKAP IR KELOMPOK & SODAQOH DESA
     // =========================================================================
     function computeAutoIrAndSodaqoh() {
       const yd = getActiveYearData();
@@ -2929,15 +3120,16 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       (yd.pemasukan || []).forEach(item => {
         const nom = Number(item.nominal) || 0;
         if (nom <= 0) return;
+
         const mIdx = getMonthIndexFromDateStr(item.tanggal);
         const validMonth = mIdx >= 0 && mIdx <= 11 ? mIdx : 0;
 
         if (item.uraianJenis === 'IR') {
           let targetKlpId = item.kelompokId;
           if (!targetKlpId && item.desaId) {
-            const foundDesa = appState.desas.find(d => d.id === item.desaId);
-            if (foundDesa && foundDesa.kelompoks && foundDesa.kelompoks.length > 0) {
-              targetKlpId = foundDesa.kelompoks[0].id;
+            const dObj = appState.desas.find(d => d.id === item.desaId);
+            if (dObj && dObj.kelompoks && dObj.kelompoks.length > 0) {
+              targetKlpId = dObj.kelompoks[0].id;
             }
           }
           if (targetKlpId && irByKelompok[targetKlpId]) {
@@ -4442,7 +4634,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }
 
           pemasukanTxs.push({
-            id: 'in_imp_kas_' + Date.now() + '_' + r + '_' + Math.random().toString(36).slice(2, 5),
+            id: `in_imp_kas_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
             tanggal: tgl,
             desaId,
             kelompokId,
@@ -4464,7 +4656,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }
 
           pengeluaranTxs.push({
-            id: 'out_imp_kas_' + Date.now() + '_' + r + '_' + Math.random().toString(36).slice(2, 5),
+            id: `out_imp_kas_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
             tanggal: tgl,
             kategori,
             uraian: uraianOut,
@@ -4537,7 +4729,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (val > 0) {
             const mm = String(mIdx + 1).padStart(2, '0');
             importedTx.push({
-              id: 'in_imp_ir_' + Date.now() + '_' + mIdx + '_' + Math.random().toString(36).slice(2, 6),
+              id: `in_imp_ir_${Date.now()}_${++importRowSeq}_${mIdx}_${Math.random().toString(36).slice(2, 6)}`,
               tanggal: `${targetYear}-${mm}-01`,
               desaId: matched.desa.id,
               kelompokId: matched.kelompok.id,
@@ -4639,7 +4831,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           const val = parseExcelNumericCell(row[colIdx]);
           if (val > 0) {
             importedTx.push({
-              id: 'in_imp_sdq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              id: `in_imp_sdq_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
               tanggal: txDate,
               desaId: matched.desa.id,
               kelompokId: matched.kelompok.id,
@@ -4690,7 +4882,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               const val = parseExcelNumericCell(row[cIdx]);
               if (val > 0) {
                 importedTx.push({
-                  id: 'in_imp_sdqd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                  id: `in_imp_sdqd_${Date.now()}_${++importRowSeq}_${Math.random().toString(36).slice(2, 6)}`,
                   tanggal: txDate,
                   desaId: desa.id,
                   kelompokId: '',
@@ -4829,6 +5021,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             });
             nextPemasukan.push(...sdqResult.txs);
 
+            appState.settings.syncedSdqMonth = String(sdqResult.targetMonthIdx);
             const monthSel = document.getElementById('filter-sdq-month');
             if (monthSel) monthSel.value = String(sdqResult.targetMonthIdx);
           }
@@ -4838,12 +5031,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
           if (targetYear !== getActiveYear()) {
             appState.activeYear = targetYear;
-            populateYearSelector();
           }
           appState.settings.syncedActiveYear = targetYear;
 
           activePemasukanTypeTab = 'ALL';
           saveLocalStateOnly();
+          populateYearSelector();
+          populateDropdownsAndFilters();
           refreshAllViews();
 
           const updatedParts = [];
@@ -4861,7 +5055,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               nextPemasukan.forEach(tx => markLocalMutation(`in_${tx.id}`));
               nextPengeluaran.forEach(tx => markLocalMutation(`out_${tx.id}`));
 
-              const cfgRes = await syncConfigToSupabase();
               const delInRes = await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', targetYear);
               const delOutRes = await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', targetYear);
               if (delInRes.error) showToast('Peringatan hapus pemasukan lama: ' + delInRes.error.message, 'error');
@@ -4880,11 +5073,17 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                 if (upOutErr) showToast('Peringatan unggah pengeluaran: ' + upOutErr.message, 'error');
               }
 
+              const cfgRes = await syncConfigToSupabase();
+
               if (cfgRes.ok && !delInRes.error && !delOutRes.error && !upInErr && !upOutErr) {
                 cloudDbReady = true;
                 cloudDbErrorMsg = '';
                 updateRealtimeIndicatorsUI();
-                await broadcastSyncSignal(`Impor Excel Tahun ${targetYear}`, targetYear);
+                await broadcastSyncSignal(
+                  `Impor Excel Tahun ${targetYear}`,
+                  targetYear,
+                  sdqResult ? String(sdqResult.targetMonthIdx) : null
+                );
                 showToast(`Data tahun ${targetYear} tersinkron ke seluruh pengguna!`, 'success');
               }
             } finally {
@@ -5001,12 +5200,15 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      try {
+        INITIAL_CLEAN_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      } catch (e) {}
+
       appState = loadAppState();
       startLiveClock();
       initSupabaseClient();
       safeCreateIcons();
 
-      // Cek sesi login yang masih aktif
       try {
         const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
         if (savedSession) {
@@ -5025,7 +5227,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         }
       } catch (e) {}
 
-      // Jika belum login, tetap tarik data terbaru di latar belakang agar siap saat login
       pullAllFromSupabase(true);
     });
   </script>
