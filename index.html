@@ -234,6 +234,11 @@
           <span>Sodaqoh Desa</span>
         </button>
 
+        <button onclick="navigateTo('amil')" data-nav="amil" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-emerald-100 hover:bg-emerald-900/70">
+          <i data-lucide="heart-handshake" class="w-4 h-4 text-teal-300 flex-shrink-0"></i>
+          <span>Amil (Muzakki &amp; Mustahiq)</span>
+        </button>
+
         <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400/70">Pengaturan &amp; Data</p>
 
         <button onclick="navigateTo('master')" data-nav="master" class="nav-btn admin-petugas-only w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-emerald-100 hover:bg-emerald-900/70">
@@ -823,6 +828,322 @@
         </section>
 
         <!-- =========================================================
+             VIEW 5B: MENU AMIL (MUZAKKI, MUSTAHIQ & PENYALURAN ZAKAT)
+        ========================================================== -->
+        <section id="view-amil" class="view-section hidden space-y-5">
+          <!-- Filter Wilayah (Mengikuti Data Desa & Kelompok) & Ekspor -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <select id="filter-amil-desa" onchange="onAmilFilterDesaChange()" class="bg-transparent text-xs font-bold text-emerald-950 focus:outline-none cursor-pointer"></select>
+              </div>
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-slate-600"></i>
+                <select id="filter-amil-kelompok" onchange="renderAmilView()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
+              </div>
+              <div class="relative w-full sm:w-56">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                </span>
+                <input type="text" id="search-amil" oninput="renderAmilView()" placeholder="Cari nama muzakki/mustahiq..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportAmilToExcel()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Ekspor Rekap Amil .xlsx</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Kartu Ringkasan Amil -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-teal-200 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-teal-800">Total Muzakki</span>
+                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                  <i data-lucide="user-check" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="amil-kpi-muzakki-kk" class="mt-2 text-lg font-extrabold text-slate-900 tabular-nums">0 KK / 0 Jiwa</p>
+              <p class="text-[11px] text-teal-700/80 mt-1">Wajib zakat terdata di wilayah terpilih</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-emerald-800">Zakat Terkumpul</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="package-plus" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="amil-kpi-terkumpul-beras" class="mt-2 text-base font-extrabold text-emerald-800 tabular-nums">0 Kg Beras</p>
+              <p id="amil-kpi-terkumpul-uang" class="text-xs font-bold text-slate-700 tabular-nums mt-0.5">Rp 0</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-amber-800">Total Mustahiq</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="hand-heart" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="amil-kpi-mustahiq-count" class="mt-2 text-lg font-extrabold text-slate-900 tabular-nums">0 Penerima</p>
+              <p id="amil-kpi-mustahiq-status" class="text-[11px] text-amber-700/80 mt-1">0 tersalurkan • 0 menunggu</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-teal-900 to-emerald-900 rounded-2xl p-4 text-white shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-teal-200">Total Tersalurkan</span>
+                <span class="w-8 h-8 rounded-xl bg-white/10 text-teal-300 flex items-center justify-center">
+                  <i data-lucide="package-check" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="amil-kpi-salur-beras" class="mt-2 text-base font-extrabold text-white tabular-nums">0 Kg Beras</p>
+              <p id="amil-kpi-salur-uang" class="text-xs font-bold text-teal-200 tabular-nums mt-0.5">Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Navigasi Amil -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-print">
+            <button type="button" onclick="setAmilSubTab('muzakki')" id="amil-tab-btn-muzakki" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-950 text-white shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Data Muzakki (Pemberi Zakat)</span>
+            </button>
+            <button type="button" onclick="setAmilSubTab('mustahiq')" id="amil-tab-btn-mustahiq" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i>
+              <span>Data Mustahiq (Penerima Zakat)</span>
+            </button>
+            <button type="button" onclick="setAmilSubTab('rekap')" id="amil-tab-btn-rekap" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+              <span>Rekapitulasi per Desa &amp; Kelompok</span>
+            </button>
+          </div>
+
+          <!-- PANEL SUB-TAB 1: DATA MUZAKKI -->
+          <div id="amil-panel-muzakki" class="space-y-4">
+            <div class="admin-petugas-only bg-white rounded-2xl p-5 border border-slate-200 shadow-xs no-print">
+              <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3 mb-4">
+                <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Catat Data Muzakki (Wajib Zakat)</h3>
+                  <p class="text-xs text-slate-500">Data otomatis terkelompokkan berdasarkan Desa dan Kelompok Daerah Jepara</p>
+                </div>
+              </div>
+
+              <form id="form-amil-muzakki" onsubmit="submitAmilMuzakki(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+                <div>
+                  <label for="muz-tanggal" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                  <input type="date" id="muz-tanggal" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div class="lg:col-span-2">
+                  <label for="muz-wilayah" class="block text-xs font-semibold text-slate-700 mb-1">Desa &amp; Kelompok *</label>
+                  <select id="muz-wilayah" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-teal-600"></select>
+                </div>
+
+                <div class="lg:col-span-2">
+                  <label for="muz-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Muzakki *</label>
+                  <input type="text" id="muz-nama" required placeholder="Nama lengkap kepala keluarga / muzakki" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div>
+                  <label for="muz-jiwa" class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Jiwa *</label>
+                  <input type="number" id="muz-jiwa" required min="1" value="1" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div>
+                  <label for="muz-jenis" class="block text-xs font-semibold text-slate-700 mb-1">Jenis Zakat / Dana *</label>
+                  <select id="muz-jenis" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-teal-600">
+                    <option value="Zakat Fitrah">Zakat Fitrah</option>
+                    <option value="Zakat Maal">Zakat Maal</option>
+                    <option value="Fidyah">Fidyah</option>
+                    <option value="Infaq / Shodaqoh">Infaq / Shodaqoh</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="muz-beras" class="block text-xs font-semibold text-slate-700 mb-1">Zakat Beras (Kg)</label>
+                  <input type="number" id="muz-beras" min="0" step="0.1" placeholder="0" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div>
+                  <label for="muz-uang" class="block text-xs font-semibold text-slate-700 mb-1">Zakat Uang (Rp)</label>
+                  <input type="number" id="muz-uang" min="0" step="any" placeholder="0" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="muz-keterangan" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                  <input type="text" id="muz-keterangan" placeholder="Catatan tambahan (opsional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-teal-600" />
+                </div>
+
+                <div class="flex items-end">
+                  <button type="submit" class="w-full py-2 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Muzakki</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+                      <th class="py-3 px-3.5">No</th>
+                      <th class="py-3 px-3.5">Tanggal</th>
+                      <th class="py-3 px-3.5">Desa / Kelompok</th>
+                      <th class="py-3 px-3.5">Nama Muzakki</th>
+                      <th class="py-3 px-3.5 text-center">Jiwa</th>
+                      <th class="py-3 px-3.5">Jenis</th>
+                      <th class="py-3 px-3.5 text-right">Beras (Kg)</th>
+                      <th class="py-3 px-3.5 text-right">Uang (Rp)</th>
+                      <th class="py-3 px-3.5">Keterangan</th>
+                      <th class="admin-petugas-only py-3 px-3.5 text-center no-print">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-amil-muzakki" class="divide-y divide-slate-100"></tbody>
+                  <tfoot id="tfoot-amil-muzakki"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL SUB-TAB 2: DATA MUSTAHIQ -->
+          <div id="amil-panel-mustahiq" class="hidden space-y-4">
+            <div class="admin-petugas-only bg-white rounded-2xl p-5 border border-slate-200 shadow-xs no-print">
+              <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3 mb-4">
+                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Catat Data Mustahiq (Penerima Zakat)</h3>
+                  <p class="text-xs text-slate-500">Pendataan 8 golongan Asnaf penerima zakat per Desa dan Kelompok</p>
+                </div>
+              </div>
+
+              <form id="form-amil-mustahiq" onsubmit="submitAmilMustahiq(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+                <div>
+                  <label for="mus-tanggal" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                  <input type="date" id="mus-tanggal" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-amber-600" />
+                </div>
+
+                <div class="lg:col-span-2">
+                  <label for="mus-wilayah" class="block text-xs font-semibold text-slate-700 mb-1">Desa &amp; Kelompok *</label>
+                  <select id="mus-wilayah" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-amber-600"></select>
+                </div>
+
+                <div class="lg:col-span-2">
+                  <label for="mus-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Mustahiq *</label>
+                  <input type="text" id="mus-nama" required placeholder="Nama penerima zakat" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-amber-600" />
+                </div>
+
+                <div>
+                  <label for="mus-asnaf" class="block text-xs font-semibold text-slate-700 mb-1">Golongan Asnaf *</label>
+                  <select id="mus-asnaf" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-amber-600">
+                    <option value="Fakir">Fakir</option>
+                    <option value="Miskin">Miskin</option>
+                    <option value="Amil">Amil</option>
+                    <option value="Muallaf">Muallaf</option>
+                    <option value="Riqab">Riqab</option>
+                    <option value="Gharimin">Gharimin</option>
+                    <option value="Fisabilillah">Fisabilillah</option>
+                    <option value="Ibnu Sabil">Ibnu Sabil</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="mus-beras" class="block text-xs font-semibold text-slate-700 mb-1">Salur Beras (Kg)</label>
+                  <input type="number" id="mus-beras" min="0" step="0.1" placeholder="0" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-amber-600" />
+                </div>
+
+                <div>
+                  <label for="mus-uang" class="block text-xs font-semibold text-slate-700 mb-1">Salur Uang (Rp)</label>
+                  <input type="number" id="mus-uang" min="0" step="any" placeholder="0" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-amber-600" />
+                </div>
+
+                <div>
+                  <label for="mus-status" class="block text-xs font-semibold text-slate-700 mb-1">Status Penyaluran *</label>
+                  <select id="mus-status" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-amber-600">
+                    <option value="Sudah Disalurkan">Sudah Disalurkan</option>
+                    <option value="Belum Disalurkan">Belum Disalurkan</option>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="mus-keterangan" class="block text-xs font-semibold text-slate-700 mb-1">Alamat / Keterangan</label>
+                  <input type="text" id="mus-keterangan" placeholder="Keterangan tambahan (opsional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-amber-600" />
+                </div>
+
+                <div class="flex items-end">
+                  <button type="submit" class="w-full py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Mustahiq</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+                      <th class="py-3 px-3.5">No</th>
+                      <th class="py-3 px-3.5">Tanggal</th>
+                      <th class="py-3 px-3.5">Desa / Kelompok</th>
+                      <th class="py-3 px-3.5">Nama Mustahiq</th>
+                      <th class="py-3 px-3.5">Asnaf</th>
+                      <th class="py-3 px-3.5 text-right">Beras (Kg)</th>
+                      <th class="py-3 px-3.5 text-right">Uang (Rp)</th>
+                      <th class="py-3 px-3.5 text-center">Status</th>
+                      <th class="py-3 px-3.5">Keterangan</th>
+                      <th class="admin-petugas-only py-3 px-3.5 text-center no-print">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-amil-mustahiq" class="divide-y divide-slate-100"></tbody>
+                  <tfoot id="tfoot-amil-mustahiq"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL SUB-TAB 3: REKAPITULASI AMIL PER DESA & KELOMPOK -->
+          <div id="amil-panel-rekap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden p-4 sm:p-5 space-y-4">
+            <div class="text-center pt-1">
+              <h3 id="amil-rekap-title" class="text-base sm:text-lg font-extrabold text-emerald-950 uppercase tracking-wide">
+                REKAPITULASI AMIL (MUZAKKI &amp; MUSTAHIQ) TAHUN 2026
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Pengurus Daerah Jepara — Rekapitulasi Otomatis per Desa &amp; Kelompok</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-emerald-950 text-white text-[11px] font-bold uppercase">
+                    <th class="py-3 px-3 border-r border-emerald-800 w-10 text-center">No</th>
+                    <th class="py-3 px-3 border-r border-emerald-800 min-w-[170px]">Desa / Kelompok</th>
+                    <th class="py-3 px-2.5 text-center border-r border-emerald-800">Muzakki (KK)</th>
+                    <th class="py-3 px-2.5 text-center border-r border-emerald-800">Jiwa</th>
+                    <th class="py-3 px-2.5 text-right border-r border-emerald-800">Masuk Beras (Kg)</th>
+                    <th class="py-3 px-2.5 text-right border-r border-emerald-800">Masuk Uang (Rp)</th>
+                    <th class="py-3 px-2.5 text-center border-r border-emerald-800">Mustahiq</th>
+                    <th class="py-3 px-2.5 text-right border-r border-emerald-800">Salur Beras (Kg)</th>
+                    <th class="py-3 px-2.5 text-right bg-emerald-900">Salur Uang (Rp)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-amil-rekap" class="divide-y divide-slate-200"></tbody>
+                <tfoot id="tfoot-amil-rekap"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
              VIEW 6: DATA DESA, KELOMPOK & PENGURUS DAERAH
         ========================================================== -->
         <section id="view-master" class="view-section hidden space-y-6">
@@ -1154,29 +1475,33 @@
     </div>
 
     <!-- BOTTOM NAVIGATION BAR (KHUSUS HP & TABLET) -->
-    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-1 py-1.5 grid grid-cols-6 gap-0.5 shadow-lg">
-      <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-1 py-1.5 grid grid-cols-7 gap-0.5 shadow-lg">
+      <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
         <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i>
         <span>Ringkas</span>
       </button>
-      <button onclick="navigateTo('pemasukan')" data-nav="pemasukan" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
+      <button onclick="navigateTo('pemasukan')" data-nav="pemasukan" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
         <i data-lucide="arrow-down-left" class="w-4 h-4 mb-0.5"></i>
         <span>Masuk</span>
       </button>
-      <button onclick="navigateTo('pengeluaran')" data-nav="pengeluaran" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
+      <button onclick="navigateTo('pengeluaran')" data-nav="pengeluaran" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
         <i data-lucide="arrow-up-right" class="w-4 h-4 mb-0.5"></i>
         <span>Keluar</span>
       </button>
-      <button onclick="navigateTo('ir')" data-nav="ir" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
+      <button onclick="navigateTo('ir')" data-nav="ir" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
         <i data-lucide="table-2" class="w-4 h-4 mb-0.5"></i>
         <span>IR</span>
       </button>
-      <button onclick="navigateTo('sodaqoh')" data-nav="sodaqoh" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
+      <button onclick="navigateTo('sodaqoh')" data-nav="sodaqoh" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
         <i data-lucide="hand-heart" class="w-4 h-4 mb-0.5"></i>
         <span>Sodaqoh</span>
       </button>
-      <button onclick="navigateTo('akun')" data-nav="akun" class="nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold text-slate-600">
-        <span id="mobile-realtime-dot" class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
+      <button onclick="navigateTo('amil')" data-nav="amil" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
+        <i data-lucide="heart-handshake" class="w-4 h-4 mb-0.5"></i>
+        <span>Amil</span>
+      </button>
+      <button onclick="navigateTo('akun')" data-nav="akun" class="nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold text-slate-600">
+        <span id="mobile-realtime-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
         <i data-lucide="user-cog" class="w-4 h-4 mb-0.5"></i>
         <span>Akun</span>
       </button>
@@ -1309,7 +1634,8 @@
       { value: 'JARIYAH RUSUN', label: 'JARIYAH RUSUN', group: 'Setoran Tingkat Desa (Sodakoh Desa)', cardBorder: 'border-rose-200', titleColor: 'text-rose-700', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
       { value: 'NUANSA', label: 'NUANSA', group: 'Setoran Tingkat Desa (Sodakoh Desa)', cardBorder: 'border-fuchsia-200', titleColor: 'text-fuchsia-700', badgeClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200' },
       { value: 'IR', label: 'IR (Infaq Rutin)', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-amber-200', titleColor: 'text-amber-700', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
-      { value: 'Sodaqoh', label: 'Sodaqoh Umum', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-slate-300', titleColor: 'text-slate-700', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' }
+      { value: 'Sodaqoh', label: 'Sodaqoh Umum', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-slate-300', titleColor: 'text-slate-700', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' },
+      { value: 'Lain-lain', label: 'Lain-lain', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-slate-300', titleColor: 'text-slate-700', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' }
     ];
 
     const DEFAULT_DESAS = [
@@ -1484,6 +1810,7 @@ sikeuda-jepara/
     let currentUser = null;
     let activeView = 'dashboard';
     let activePemasukanTypeTab = 'ALL';
+    let activeAmilSubTab = 'muzakki';
     let cashChartInstance = null;
     let desaChartInstance = null;
     let pendingConfirmCallback = null;
@@ -1564,6 +1891,32 @@ sikeuda-jepara/
       return `${yyyy}-${mm}-${dd}`;
     }
 
+    function normalizeExcelDate(rawCell, fallbackYear) {
+      if (rawCell === null || rawCell === undefined || rawCell === '') {
+        return `${fallbackYear}-01-01`;
+      }
+      if (typeof rawCell === 'number' && rawCell > 25000 && rawCell < 90000) {
+        const utcDays = Math.floor(rawCell - 25569);
+        const dt = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dt.getTime())) {
+          const y = dt.getUTCFullYear();
+          const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(dt.getUTCDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      const str = String(rawCell).trim();
+      const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
+      }
+      const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${String(dmyMatch[2]).padStart(2, '0')}-${String(dmyMatch[1]).padStart(2, '0')}`;
+      }
+      return `${fallbackYear}-01-01`;
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1634,7 +1987,6 @@ sikeuda-jepara/
     function createDefaultState() {
       const years = {};
       years[String(CURRENT_REAL_YEAR)] = createEmptyYearData();
-      years[String(CURRENT_REAL_YEAR + 1)] = createEmptyYearData();
 
       return {
         activeYear: String(CURRENT_REAL_YEAR),
@@ -1647,7 +1999,9 @@ sikeuda-jepara/
           sekretaris: '',
           adminUser: DEFAULT_ADMIN_USER,
           adminPass: DEFAULT_ADMIN_PASS,
-          lastSyncAt: ''
+          lastSyncAt: '',
+          amilMuzakki: [],
+          amilMustahiq: []
         }
       };
     }
@@ -1660,10 +2014,15 @@ sikeuda-jepara/
         base.desas = parsed.desas;
       }
       if (parsed.activeYear) {
-        base.activeYear = String(parsed.activeYear);
+        const parsedYrNum = parseInt(parsed.activeYear, 10);
+        base.activeYear = (!isNaN(parsedYrNum) && parsedYrNum >= 2000 && parsedYrNum <= CURRENT_REAL_YEAR + 5)
+          ? String(parsedYrNum)
+          : String(CURRENT_REAL_YEAR);
       }
       if (parsed.years && typeof parsed.years === 'object') {
         Object.keys(parsed.years).forEach(yr => {
+          const yrNum = parseInt(yr, 10);
+          if (!isNaN(yrNum) && (yrNum < 2000 || yrNum > CURRENT_REAL_YEAR + 5)) return;
           const yd = parsed.years[yr] || {};
           base.years[yr] = {
             saldoAwal: Number(yd.saldoAwal) || 0,
@@ -1677,6 +2036,12 @@ sikeuda-jepara/
       }
       if (parsed.settings && typeof parsed.settings === 'object') {
         Object.assign(base.settings, parsed.settings);
+      }
+      if (!Array.isArray(base.settings.amilMuzakki)) {
+        base.settings.amilMuzakki = [];
+      }
+      if (!Array.isArray(base.settings.amilMustahiq)) {
+        base.settings.amilMustahiq = [];
       }
       if (Array.isArray(parsed.users) && parsed.users.length > 0) {
         base.users = parsed.users
@@ -1955,7 +2320,11 @@ sikeuda-jepara/
         supabaseClient = window.supabase.createClient(url, key, {
           realtime: { params: { eventsPerSecond: 10 } }
         });
-        subscribeToRealtimeChanges();
+        if (isWebSocketAllowedInEnvironment()) {
+          subscribeToRealtimeChanges();
+        } else {
+          realtimeConnected = false;
+        }
       } catch (e) {
         console.warn('Gagal inisialisasi Supabase:', e);
         supabaseClient = null;
@@ -1963,127 +2332,109 @@ sikeuda-jepara/
       updateRealtimeIndicatorsUI();
     }
 
-    function subscribeToRealtimeChanges() {
-      if (!supabaseClient) return;
-
-      realtimeChannel = supabaseClient
-        .channel('sikeuda_jepara_realtime', {
-          config: {
-            presence: { key: DEVICE_CLIENT_ID },
-            broadcast: { self: false }
-          }
-        })
-        .on('presence', { event: 'sync' }, () => {
-          try {
-            const state = realtimeChannel.presenceState();
-            const keys = Object.keys(state || {});
-            onlineDeviceCount = Math.max(1, keys.length);
-            updateRealtimeIndicatorsUI();
-          } catch (e) {}
-        })
-        .on('broadcast', { event: 'sikeuda_sync' }, async msg => {
-          const payload = msg?.payload || {};
-          if (payload.sender === DEVICE_CLIENT_ID) return;
-          if (payload.year) {
-            appState.activeYear = String(payload.year);
-          }
-          if (payload.sdqMonth !== null && payload.sdqMonth !== undefined) {
-            appState.settings.syncedSdqMonth = String(payload.sdqMonth);
-            const monthSel = document.getElementById('filter-sdq-month');
-            if (monthSel) monthSel.value = String(payload.sdqMonth);
-          }
-          await pullAllFromSupabase(true);
-          if (currentUser) {
-            showToast(`${payload.reason || 'Data diperbarui'} oleh ${payload.by || 'Pengguna'}`, 'info');
-          }
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_config' }, payload => {
-          if (isRecentLocalMutation('config_main') || cloudWriteDepth > 0) return;
-          if (payload && payload.new) {
-            applyRemoteConfigRow(payload.new, true);
-          }
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_pemasukan' }, payload => {
-          handleRealtimePemasukanEvent(payload);
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_pengeluaran' }, payload => {
-          handleRealtimePengeluaranEvent(payload);
-        })
-        .subscribe(async status => {
-          realtimeConnected = status === 'SUBSCRIBED';
-          if (realtimeConnected && realtimeChannel) {
-            try {
-              await realtimeChannel.track({
-                device: DEVICE_CLIENT_ID,
-                user: currentUser ? currentUser.username : 'guest',
-                online_at: new Date().toISOString()
-              });
-            } catch (e) {}
-          }
-          updateRealtimeIndicatorsUI();
-        });
+    function isWebSocketAllowedInEnvironment() {
+      try {
+        if (typeof window.WebSocket !== 'function') return false;
+        const isSandboxedFrame = window.self !== window.top && (!window.location.origin || window.location.origin === 'null' || window.location.protocol === 'about:' || window.location.protocol === 'blob:');
+        if (isSandboxedFrame) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
-    function applyRemoteConfigRow(cfgRow, notifyUser = false) {
+    function subscribeToRealtimeChanges() {
+      if (!supabaseClient || !isWebSocketAllowedInEnvironment()) return;
+
+      try {
+        realtimeChannel = supabaseClient
+          .channel('sikeuda_jepara_realtime', {
+            config: {
+              presence: { key: DEVICE_CLIENT_ID },
+              broadcast: { self: false }
+            }
+          })
+          .on('presence', { event: 'sync' }, () => {
+            try {
+              const state = realtimeChannel.presenceState();
+              const keys = Object.keys(state || {});
+              onlineDeviceCount = Math.max(1, keys.length);
+              updateRealtimeIndicatorsUI();
+            } catch (e) {}
+          })
+          .on('broadcast', { event: 'sikeuda_sync' }, async msg => {
+            const payload = msg?.payload || {};
+            if (payload.sender === DEVICE_CLIENT_ID) return;
+            await pullAllFromSupabase(true);
+            if (currentUser) {
+              showToast(`${payload.reason || 'Data diperbarui'} oleh ${payload.by || 'Pengguna'}`, 'info');
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_config' }, payload => {
+            if (isRecentLocalMutation('config_main') || cloudWriteDepth > 0) return;
+            if (payload && payload.new) {
+              applyRemoteConfigRow(payload.new, true);
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_pemasukan' }, payload => {
+            handleRealtimePemasukanEvent(payload);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_pengeluaran' }, payload => {
+            handleRealtimePengeluaranEvent(payload);
+          })
+          .subscribe(async status => {
+            if (status === 'SUBSCRIBED') {
+              realtimeConnected = true;
+              updateRealtimeIndicatorsUI();
+              if (currentUser) {
+                try {
+                  await realtimeChannel.track({
+                    device: DEVICE_CLIENT_ID,
+                    user: currentUser.username,
+                    online_at: new Date().toISOString()
+                  });
+                } catch (e) {}
+              }
+            } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              realtimeConnected = false;
+              updateRealtimeIndicatorsUI();
+            }
+          });
+      } catch (e) {
+        realtimeConnected = false;
+        updateRealtimeIndicatorsUI();
+      }
+    }
+
+    function applyRemoteConfigRow(cfgRow, shouldRefresh = true) {
       if (!cfgRow || typeof cfgRow !== 'object') return;
-      let changed = false;
 
       if (Array.isArray(cfgRow.desas) && cfgRow.desas.length > 0) {
         appState.desas = cfgRow.desas;
-        changed = true;
       }
       if (Array.isArray(cfgRow.users) && cfgRow.users.length > 0) {
         appState.users = cfgRow.users;
-        changed = true;
       }
       if (cfgRow.settings && typeof cfgRow.settings === 'object') {
-        const prevSyncYear = appState.settings.syncedActiveYear;
-        const prevSyncSdqMonth = appState.settings.syncedSdqMonth;
-        Object.assign(appState.settings, cfgRow.settings);
-        if (cfgRow.settings.syncedActiveYear && cfgRow.settings.syncedActiveYear !== prevSyncYear) {
-          appState.activeYear = String(cfgRow.settings.syncedActiveYear);
-        }
-        if (
-          cfgRow.settings.syncedSdqMonth !== undefined &&
-          cfgRow.settings.syncedSdqMonth !== null &&
-          String(cfgRow.settings.syncedSdqMonth) !== String(prevSyncSdqMonth)
-        ) {
-          const monthSel = document.getElementById('filter-sdq-month');
-          if (monthSel) monthSel.value = String(cfgRow.settings.syncedSdqMonth);
-        }
-        changed = true;
+        const remoteSettings = { ...cfgRow.settings };
+        delete remoteSettings.syncedActiveYear;
+        delete remoteSettings.syncedSdqMonth;
+        Object.assign(appState.settings, remoteSettings);
+        if (!Array.isArray(appState.settings.amilMuzakki)) appState.settings.amilMuzakki = [];
+        if (!Array.isArray(appState.settings.amilMustahiq)) appState.settings.amilMustahiq = [];
       }
       if (cfgRow.year_saldo_awal && typeof cfgRow.year_saldo_awal === 'object') {
         Object.keys(cfgRow.year_saldo_awal).forEach(yr => {
           if (!appState.years[yr]) appState.years[yr] = createEmptyYearData();
           appState.years[yr].saldoAwal = Number(cfgRow.year_saldo_awal[yr]) || 0;
         });
-        changed = true;
       }
 
-      if (changed) {
-        appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
-        saveLocalStateOnly();
+      appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
+      saveLocalStateOnly();
 
-        if (currentUser) {
-          const updatedMe = (appState.users || []).find(
-            u => u.id === currentUser.id || u.username.toLowerCase() === currentUser.username.toLowerCase()
-          );
-          if (!updatedMe) {
-            showToast('Akun Anda dinonaktifkan oleh Admin.', 'error');
-            logoutUser();
-            return;
-          }
-          currentUser.id = updatedMe.id;
-          currentUser.nama = updatedMe.nama;
-          currentUser.username = updatedMe.username;
-          currentUser.role = updatedMe.role;
-          try {
-            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
-          } catch (e) {}
-          applyRolePermissionsUI();
-          scheduleRealtimeUiRefresh(notifyUser ? 'Pengaturan & data diperbarui secara real-time' : '');
-        }
+      if (shouldRefresh && currentUser) {
+        scheduleRealtimeUiRefresh('Data pengaturan / Amil diperbarui secara real-time', false);
       }
     }
 
@@ -2265,20 +2616,12 @@ sikeuda-jepara/
             appState.users = cfgRes.data.users;
           }
           if (cfgRes.data.settings && typeof cfgRes.data.settings === 'object') {
-            const prevSyncedYr = appState.settings.syncedActiveYear;
-            const prevSyncedSdqMonth = appState.settings.syncedSdqMonth;
-            Object.assign(appState.settings, cfgRes.data.settings);
-            if (cfgRes.data.settings.syncedActiveYear && cfgRes.data.settings.syncedActiveYear !== prevSyncedYr) {
-              appState.activeYear = String(cfgRes.data.settings.syncedActiveYear);
-            }
-            if (
-              cfgRes.data.settings.syncedSdqMonth !== undefined &&
-              cfgRes.data.settings.syncedSdqMonth !== null &&
-              String(cfgRes.data.settings.syncedSdqMonth) !== String(prevSyncedSdqMonth)
-            ) {
-              const monthSel = document.getElementById('filter-sdq-month');
-              if (monthSel) monthSel.value = String(cfgRes.data.settings.syncedSdqMonth);
-            }
+            const remoteSettings = { ...cfgRes.data.settings };
+            delete remoteSettings.syncedActiveYear;
+            delete remoteSettings.syncedSdqMonth;
+            Object.assign(appState.settings, remoteSettings);
+            if (!Array.isArray(appState.settings.amilMuzakki)) appState.settings.amilMuzakki = [];
+            if (!Array.isArray(appState.settings.amilMustahiq)) appState.settings.amilMustahiq = [];
           }
           if (cfgRes.data.year_saldo_awal && typeof cfgRes.data.year_saldo_awal === 'object') {
             Object.assign(yearSaldoMap, cfgRes.data.year_saldo_awal);
@@ -2303,20 +2646,22 @@ sikeuda-jepara/
         };
 
         ensureYr(CURRENT_REAL_YEAR);
-        ensureYr(CURRENT_REAL_YEAR + 1);
+        ensureYr(getActiveYear());
         Object.keys(appState.years || {}).forEach(yr => ensureYr(yr));
         Object.keys(yearSaldoMap).forEach(yr => ensureYr(yr));
 
         inRes.data.forEach(row => {
           const mapped = mapRowToPemasukan(row);
           const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
-          ensureYr(yr).pemasukan.push(mapped);
+          const targetYr = ensureYr(yr);
+          if (targetYr) targetYr.pemasukan.push(mapped);
         });
 
         outRes.data.forEach(row => {
           const mapped = mapRowToPengeluaran(row);
           const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
-          ensureYr(yr).pengeluaran.push(mapped);
+          const targetYr = ensureYr(yr);
+          if (targetYr) targetYr.pengeluaran.push(mapped);
         });
 
         appState.years = rebuiltYears;
@@ -2401,6 +2746,8 @@ sikeuda-jepara/
         if (!silent) {
           showToast(`Berhasil mengunggah ${allInRows.length} pemasukan & ${allOutRows.length} pengeluaran ke server!`, 'success');
         }
+      } catch (netErr) {
+        if (!silent) showToast('Koneksi server terputus, data tetap tersimpan aman secara lokal.', 'error');
       } finally {
         cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
       }
@@ -2931,6 +3278,7 @@ sikeuda-jepara/
         pengeluaran: ['Transaksi Kas — Pengeluaran', 'Pencatatan Belanja Operasional, Kegiatan & Pembangunan Daerah', 'LAPORAN PENGELUARAN KAS DAERAH JEPARA'],
         ir: ['Laporan — Rekap IR Kelompok', 'Rekapitulasi Infaq Rutin Kelompok-kelompok (Januari – Desember)', 'REKAPITULASI IR KELOMPOK-KELOMPOK DAERAH JEPARA'],
         sodaqoh: ['Laporan — Sodaqoh Desa', 'Rekapitulasi Sodakoh Desa per Kelompok & Jenis Setoran', 'LAPORAN SODAKOH DESA DAERAH JEPARA'],
+        amil: ['Amil (Muzakki & Mustahiq)', 'Pendataan & Penyaluran Zakat per Desa dan Kelompok Daerah Jepara', 'LAPORAN AMIL (MUZAKKI & MUSTAHIQ) DAERAH JEPARA'],
         master: ['Data Desa & Kelompok', 'Pengaturan Saldo Awal, Pengurus & Wilayah Desa Jepara', 'DATA WILAYAH DESA & KELOMPOK JEPARA'],
         akun: [isAdminRole() ? 'Pengguna & Cloud Realtime' : 'Profil Akun', 'Pengelolaan Akun Pengguna & Koneksi Server Real-Time', 'MANAJEMEN PENGGUNA SIKEUDA JEPARA'],
         backup: ['Excel, Backup & Folder Web', 'Impor/Ekspor Excel (.xlsx), Backup JSON & Unduh Paket Folder Web', 'EKSPOR LAPORAN KEUANGAN DAERAH JEPARA']
@@ -2974,14 +3322,28 @@ sikeuda-jepara/
     function populateYearSelector() {
       const sel = document.getElementById('year-selector');
       if (!sel) return;
+
+      const curYrNum = parseInt(appState.activeYear, 10);
+      if (isNaN(curYrNum) || curYrNum < 2000 || curYrNum > CURRENT_REAL_YEAR + 5) {
+        appState.activeYear = String(CURRENT_REAL_YEAR);
+      }
+      if (!appState.years[appState.activeYear]) {
+        appState.years[appState.activeYear] = createEmptyYearData();
+      }
+
       const yearSet = new Set([
+        String(CURRENT_REAL_YEAR - 2),
         String(CURRENT_REAL_YEAR - 1),
         String(CURRENT_REAL_YEAR),
-        String(CURRENT_REAL_YEAR + 1),
-        String(CURRENT_REAL_YEAR + 2),
         ...Object.keys(appState.years || {})
       ]);
-      const sortedYears = Array.from(yearSet).sort();
+      const sortedYears = Array.from(yearSet)
+        .filter(yr => {
+          const n = parseInt(yr, 10);
+          return !isNaN(n) && n >= 2000 && n <= CURRENT_REAL_YEAR + 5;
+        })
+        .sort();
+
       sel.innerHTML = sortedYears
         .map(yr => `<option value="${yr}" ${yr === getActiveYear() ? 'selected' : ''}>Tahun ${yr}</option>`)
         .join('');
@@ -2994,11 +3356,14 @@ sikeuda-jepara/
 
       const inDateEl = document.getElementById('in-tanggal');
       const outDateEl = document.getElementById('out-tanggal');
-      if (inDateEl && (!inDateEl.value || !inDateEl.value.startsWith(y))) inDateEl.value = defaultDate;
-      if (outDateEl && (!outDateEl.value || !outDateEl.value.startsWith(y))) outDateEl.value = defaultDate;
+      const muzDateEl = document.getElementById('muz-tanggal');
+      const musDateEl = document.getElementById('mus-tanggal');
+      if (inDateEl && !inDateEl.value) inDateEl.value = defaultDate;
+      if (outDateEl && !outDateEl.value) outDateEl.value = defaultDate;
+      if (muzDateEl && !muzDateEl.value) muzDateEl.value = defaultDate;
+      if (musDateEl && !musDateEl.value) musDateEl.value = defaultDate;
 
-      const inSumberSel = document.getElementById('in-sumber');
-      if (inSumberSel) {
+      const buildDesaKelompokOptions = (includeLainLain = false) => {
         let html = '';
         appState.desas.forEach(desa => {
           html += `<optgroup label="Desa ${escapeHtml(desa.nama)}">`;
@@ -3008,11 +3373,44 @@ sikeuda-jepara/
           });
           html += `</optgroup>`;
         });
-        inSumberSel.innerHTML = html;
+        if (includeLainLain) {
+          html += `<optgroup label="Sumber Umum / Lainnya">`;
+          html += `<option value="LAIN-LAIN">Lain-lain</option>`;
+          html += `</optgroup>`;
+        }
+        return html;
+      };
+
+      const inSumberSel = document.getElementById('in-sumber');
+      if (inSumberSel) {
+        const prevInSumber = inSumberSel.value;
+        inSumberSel.innerHTML = buildDesaKelompokOptions(true);
+        if (prevInSumber && Array.from(inSumberSel.options).some(opt => opt.value === prevInSumber)) {
+          inSumberSel.value = prevInSumber;
+        }
+      }
+
+      const muzWilayahSel = document.getElementById('muz-wilayah');
+      if (muzWilayahSel) {
+        const prevMuzWilayah = muzWilayahSel.value;
+        muzWilayahSel.innerHTML = buildDesaKelompokOptions(false);
+        if (prevMuzWilayah && Array.from(muzWilayahSel.options).some(opt => opt.value === prevMuzWilayah)) {
+          muzWilayahSel.value = prevMuzWilayah;
+        }
+      }
+
+      const musWilayahSel = document.getElementById('mus-wilayah');
+      if (musWilayahSel) {
+        const prevMusWilayah = musWilayahSel.value;
+        musWilayahSel.innerHTML = buildDesaKelompokOptions(false);
+        if (prevMusWilayah && Array.from(musWilayahSel.options).some(opt => opt.value === prevMusWilayah)) {
+          musWilayahSel.value = prevMusWilayah;
+        }
       }
 
       const inUraianSel = document.getElementById('in-uraian-jenis');
       if (inUraianSel) {
+        const prevInUraian = inUraianSel.value;
         const groups = {};
         URAIAN_PEMASUKAN_TYPES.forEach(t => {
           if (!groups[t.group]) groups[t.group] = [];
@@ -3024,6 +3422,9 @@ sikeuda-jepara/
               ${groups[grp].map(t => `<option value="${escapeHtml(t.value)}">${escapeHtml(t.label)}</option>`).join('')}
             </optgroup>
           `).join('');
+        if (prevInUraian && Array.from(inUraianSel.options).some(opt => opt.value === prevInUraian)) {
+          inUraianSel.value = prevInUraian;
+        }
       }
 
       const monthOptions = `<option value="ALL">Semua Bulan (Jan – Des)</option>` +
@@ -3053,13 +3454,20 @@ sikeuda-jepara/
           }
         });
 
-        const preferredDefault = appState.settings?.syncedSdqMonth !== undefined && appState.settings?.syncedSdqMonth !== null
-          ? String(appState.settings.syncedSdqMonth)
+        const isInitialized = filterSdqMonth.getAttribute('data-sdq-initialized') === 'true';
+        const preservedVal = isInitialized ? filterSdqMonth.value : '';
+        const latestAvailableMonth = monthsWithSdq.size > 0
+          ? String(Math.max(...Array.from(monthsWithSdq)))
           : String(new Date().getMonth());
-        const curVal = filterSdqMonth.value || preferredDefault;
+
         filterSdqMonth.innerHTML = MONTHS_FULL.map((m, idx) => `<option value="${idx}">${m}${monthsWithSdq.has(idx) ? ' ✓' : ''}</option>`).join('') +
           `<option value="ALL">REKAP SETAHUN PENUH</option>`;
-        filterSdqMonth.value = curVal;
+
+        const finalVal = preservedVal || latestAvailableMonth;
+        if (Array.from(filterSdqMonth.options).some(opt => opt.value === finalVal)) {
+          filterSdqMonth.value = finalVal;
+        }
+        filterSdqMonth.setAttribute('data-sdq-initialized', 'true');
       }
 
       const filterInSumber = document.getElementById('filter-in-sumber');
@@ -3072,10 +3480,22 @@ sikeuda-jepara/
             fHtml += `<option value="KLP:${k.id}">— ${escapeHtml(k.nama)} (${escapeHtml(d.nama)})</option>`;
           });
         });
+        fHtml += `<option value="LAIN-LAIN">Lain-lain</option>`;
         filterInSumber.innerHTML = fHtml;
         if (Array.from(filterInSumber.options).some(opt => opt.value === prevSumber)) {
           filterInSumber.value = prevSumber;
         }
+      }
+
+      const filterAmilDesa = document.getElementById('filter-amil-desa');
+      if (filterAmilDesa) {
+        const prevAmilDesa = filterAmilDesa.value || 'ALL';
+        filterAmilDesa.innerHTML = `<option value="ALL">Semua Desa Jepara</option>` +
+          appState.desas.map(d => `<option value="${escapeHtml(d.id)}">Desa ${escapeHtml(d.nama)}</option>`).join('');
+        if (Array.from(filterAmilDesa.options).some(opt => opt.value === prevAmilDesa)) {
+          filterAmilDesa.value = prevAmilDesa;
+        }
+        syncAmilKelompokFilterOptions();
       }
     }
 
@@ -3093,9 +3513,8 @@ sikeuda-jepara/
 
     function onSdqMonthFilterChange() {
       const monthSel = document.getElementById('filter-sdq-month');
-      if (monthSel && canModifyData()) {
-        appState.settings.syncedSdqMonth = monthSel.value;
-        saveLocalStateOnly();
+      if (monthSel) {
+        monthSel.setAttribute('data-sdq-initialized', 'true');
       }
       renderSodaqohMatrix();
     }
@@ -3270,74 +3689,78 @@ sikeuda-jepara/
 
       const cashCtx = document.getElementById('chart-monthly-cash');
       if (cashCtx) {
-        if (cashChartInstance) cashChartInstance.destroy();
-        cashChartInstance = new Chart(cashCtx, {
-          type: 'bar',
-          data: {
-            labels: MONTHS_SHORT,
-            datasets: [
-              {
-                label: 'Pemasukan',
-                data: monthlyIn,
-                backgroundColor: '#059669',
-                borderRadius: 6
-              },
-              {
-                label: 'Pengeluaran',
-                data: monthlyOut,
-                backgroundColor: '#e11d48',
-                borderRadius: 6
+        try {
+          if (cashChartInstance) cashChartInstance.destroy();
+          cashChartInstance = new Chart(cashCtx, {
+            type: 'bar',
+            data: {
+              labels: MONTHS_SHORT,
+              datasets: [
+                {
+                  label: 'Pemasukan',
+                  data: monthlyIn,
+                  backgroundColor: '#059669',
+                  borderRadius: 6
+                },
+                {
+                  label: 'Pengeluaran',
+                  data: monthlyOut,
+                  backgroundColor: '#e11d48',
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+              scales: {
+                y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 } } }
               }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-            scales: {
-              y: { beginAtZero: true, ticks: { font: { size: 10 } } },
-              x: { ticks: { font: { size: 10 } } }
             }
-          }
-        });
+          });
+        } catch (e) {}
       }
 
       const desaCtx = document.getElementById('chart-desa-ir');
       if (desaCtx) {
-        if (desaChartInstance) desaChartInstance.destroy();
-        const labels = appState.desas.map(d => `Desa ${d.nama}`);
-        const irVals = appState.desas.map(d => irByDesa[d.id] || 0);
-        const sdqVals = appState.desas.map(d => sdqByDesa[d.id] || 0);
+        try {
+          if (desaChartInstance) desaChartInstance.destroy();
+          const labels = appState.desas.map(d => `Desa ${d.nama}`);
+          const irVals = appState.desas.map(d => irByDesa[d.id] || 0);
+          const sdqVals = appState.desas.map(d => sdqByDesa[d.id] || 0);
 
-        desaChartInstance = new Chart(desaCtx, {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [
-              {
-                label: 'Rekap IR',
-                data: irVals,
-                backgroundColor: '#d97706',
-                borderRadius: 6
-              },
-              {
-                label: 'Sodakoh Desa',
-                data: sdqVals,
-                backgroundColor: '#0284c7',
-                borderRadius: 6
+          desaChartInstance = new Chart(desaCtx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Rekap IR',
+                  data: irVals,
+                  backgroundColor: '#d97706',
+                  borderRadius: 6
+                },
+                {
+                  label: 'Sodakoh Desa',
+                  data: sdqVals,
+                  backgroundColor: '#0284c7',
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+              scales: {
+                y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 } } }
               }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-            scales: {
-              y: { beginAtZero: true, ticks: { font: { size: 10 } } },
-              x: { ticks: { font: { size: 10 } } }
             }
-          }
-        });
+          });
+        } catch (e) {}
       }
     }
 
@@ -3371,7 +3794,9 @@ sikeuda-jepara/
       let kelompokId = '';
       let sumberLabel = '';
 
-      if (sumberVal.startsWith('DESA:')) {
+      if (sumberVal === 'LAIN-LAIN') {
+        sumberLabel = 'Lain-lain';
+      } else if (sumberVal.startsWith('DESA:')) {
         desaId = sumberVal.split(':')[1];
         const dObj = appState.desas.find(d => d.id === desaId);
         sumberLabel = dObj ? `Desa ${dObj.nama}` : 'Desa';
@@ -3429,6 +3854,8 @@ sikeuda-jepara/
             updateRealtimeIndicatorsUI();
             await broadcastSyncSignal(`Pemasukan ${uraianJenis} dicatat`, txYear);
           }
+        } catch (netErr) {
+          showToast('Offline / gagal menjangkau server, data tersimpan di perangkat ini.', 'info');
         } finally {
           cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
         }
@@ -3463,6 +3890,8 @@ sikeuda-jepara/
               } else {
                 await broadcastSyncSignal('Transaksi pemasukan dihapus', getActiveYear());
               }
+            } catch (netErr) {
+              showToast('Gagal menjangkau server saat menghapus.', 'info');
             } finally {
               cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
@@ -3533,7 +3962,9 @@ sikeuda-jepara/
             if (m !== Number(monthFilter)) return false;
           }
           if (sumberFilter !== 'ALL') {
-            if (sumberFilter.startsWith('DESA:')) {
+            if (sumberFilter === 'LAIN-LAIN') {
+              if (item.desaId || item.kelompokId) return false;
+            } else if (sumberFilter.startsWith('DESA:')) {
               const dId = sumberFilter.split(':')[1];
               if (item.desaId !== dId) return false;
             } else if (sumberFilter.startsWith('KLP:')) {
@@ -3661,6 +4092,8 @@ sikeuda-jepara/
             updateRealtimeIndicatorsUI();
             await broadcastSyncSignal('Pengeluaran kas dicatat', txYear);
           }
+        } catch (netErr) {
+          showToast('Offline / gagal menjangkau server, data tersimpan di perangkat ini.', 'info');
         } finally {
           cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
         }
@@ -3695,6 +4128,8 @@ sikeuda-jepara/
               } else {
                 await broadcastSyncSignal('Transaksi pengeluaran dihapus', getActiveYear());
               }
+            } catch (netErr) {
+              showToast('Gagal menjangkau server saat menghapus.', 'info');
             } finally {
               cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
@@ -3930,324 +4365,953 @@ sikeuda-jepara/
     }
 
     // =========================================================================
-    // DATA DESA, KELOMPOK & PENGURUS DAERAH
+    // MENU AMIL (MUZAKKI, MUSTAHIQ & PENYALURAN ZAKAT PER DESA & KELOMPOK)
     // =========================================================================
-    function renderMasterView() {
-      const yd = getActiveYearData();
-      const saEl = document.getElementById('set-saldo-awal');
-      const kEl = document.getElementById('set-ketua');
-      const bEl = document.getElementById('set-bendahara');
-      const sEl = document.getElementById('set-sekretaris');
+    function syncAmilKelompokFilterOptions() {
+      const desaSel = document.getElementById('filter-amil-desa');
+      const klpSel = document.getElementById('filter-amil-kelompok');
+      if (!desaSel || !klpSel) return;
 
-      if (saEl) saEl.value = yd.saldoAwal || 0;
-      if (kEl) kEl.value = appState.settings.ketua || '';
-      if (bEl) bEl.value = appState.settings.bendahara || '';
-      if (sEl) sEl.value = appState.settings.sekretaris || '';
+      const selectedDesaId = desaSel.value || 'ALL';
+      const prevKlp = klpSel.value || 'ALL';
+      let html = `<option value="ALL">Semua Kelompok</option>`;
 
-      const signK = document.getElementById('print-sign-ketua');
-      const signB = document.getElementById('print-sign-bendahara');
-      const signS = document.getElementById('print-sign-sekretaris');
-      const signD = document.getElementById('print-sign-date');
-      if (signK) signK.textContent = appState.settings.ketua ? `( ${appState.settings.ketua} )` : '( ................................. )';
-      if (signB) signB.textContent = appState.settings.bendahara ? `( ${appState.settings.bendahara} )` : '( ................................. )';
-      if (signS) signS.textContent = appState.settings.sekretaris ? `( ${appState.settings.sekretaris} )` : '( ................................. )';
-      if (signD) signD.textContent = `Jepara, ${getTodayIso()}`;
+      appState.desas.forEach(d => {
+        if (selectedDesaId !== 'ALL' && d.id !== selectedDesaId) return;
+        (d.kelompoks || []).forEach(k => {
+          const suffix = selectedDesaId === 'ALL' ? ` (${d.nama})` : '';
+          html += `<option value="${escapeHtml(k.id)}">${escapeHtml(k.nama)}${escapeHtml(suffix)}</option>`;
+        });
+      });
 
-      const listEl = document.getElementById('master-desa-list');
-      if (!listEl) return;
+      klpSel.innerHTML = html;
+      if (Array.from(klpSel.options).some(opt => opt.value === prevKlp)) {
+        klpSel.value = prevKlp;
+      } else {
+        klpSel.value = 'ALL';
+      }
+    }
 
-      listEl.innerHTML = appState.desas.map(desa => `
-        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
-            <h4 class="text-xs font-extrabold uppercase text-emerald-950">Desa ${escapeHtml(desa.nama)}</h4>
-            <button type="button" onclick="deleteDesa('${escapeHtml(desa.id)}')" class="text-[11px] font-semibold text-rose-600 hover:underline">
-              Hapus Desa
-            </button>
-          </div>
+    function onAmilFilterDesaChange() {
+      syncAmilKelompokFilterOptions();
+      renderAmilView();
+    }
 
-          <ul class="space-y-1.5">
-            ${(desa.kelompoks || []).map((klp, idx) => `
-              <li class="flex items-center justify-between text-xs bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-                <span class="font-semibold text-slate-800">${idx + 1}. ${escapeHtml(klp.nama)}</span>
-                <button type="button" onclick="deleteKelompok('${escapeHtml(desa.id)}', '${escapeHtml(klp.id)}')" class="text-slate-400 hover:text-rose-600" title="Hapus Kelompok">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    function setAmilSubTab(tabName) {
+      activeAmilSubTab = tabName;
+      ['muzakki', 'mustahiq', 'rekap'].forEach(t => {
+        const btn = document.getElementById(`amil-tab-btn-${t}`);
+        const panel = document.getElementById(`amil-panel-${t}`);
+        const isActive = t === tabName;
+        if (btn) {
+          btn.className = isActive
+            ? 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-950 text-white shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap'
+            : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5 whitespace-nowrap';
+        }
+        if (panel) {
+          panel.classList.toggle('hidden', !isActive);
+        }
+      });
+      renderAmilView();
+    }
+
+    function resolveWilayahLabel(wilayahVal) {
+      let desaId = '';
+      let kelompokId = '';
+      let wilayahLabel = '';
+
+      if (wilayahVal.startsWith('DESA:')) {
+        desaId = wilayahVal.split(':')[1];
+        const dObj = appState.desas.find(d => d.id === desaId);
+        wilayahLabel = dObj ? `Desa ${dObj.nama}` : 'Desa';
+      } else if (wilayahVal.startsWith('KLP:')) {
+        const parts = wilayahVal.split(':');
+        desaId = parts[1];
+        kelompokId = parts[2];
+        const dObj = appState.desas.find(d => d.id === desaId);
+        const kObj = dObj ? (dObj.kelompoks || []).find(k => k.id === kelompokId) : null;
+        wilayahLabel = dObj && kObj ? `${kObj.nama} (Desa ${dObj.nama})` : 'Kelompok';
+      }
+      return { desaId, kelompokId, wilayahLabel };
+    }
+
+    async function submitAmilMuzakki(event) {
+      event.preventDefault();
+      if (!canModifyData()) {
+        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        return;
+      }
+
+      const tanggal = document.getElementById('muz-tanggal').value;
+      const wilayahVal = document.getElementById('muz-wilayah').value;
+      const nama = document.getElementById('muz-nama').value.trim();
+      const jiwa = Math.max(1, parseInt(document.getElementById('muz-jiwa').value, 10) || 1);
+      const jenis = document.getElementById('muz-jenis').value;
+      const beras = Number(document.getElementById('muz-beras').value) || 0;
+      const uang = Number(document.getElementById('muz-uang').value) || 0;
+      const keterangan = document.getElementById('muz-keterangan').value.trim();
+
+      if (!tanggal || !wilayahVal || !nama || (beras <= 0 && uang <= 0)) {
+        showToast('Lengkapi tanggal, wilayah, nama muzakki, serta jumlah beras atau uang.', 'error');
+        return;
+      }
+
+      const { desaId, kelompokId, wilayahLabel } = resolveWilayahLabel(wilayahVal);
+      if (!Array.isArray(appState.settings.amilMuzakki)) appState.settings.amilMuzakki = [];
+
+      appState.settings.amilMuzakki.push({
+        id: 'muz_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tahun: tanggal.slice(0, 4),
+        tanggal,
+        desaId,
+        kelompokId,
+        wilayah: wilayahLabel,
+        nama,
+        jiwa,
+        jenis,
+        beras,
+        uang,
+        keterangan
+      });
+
+      document.getElementById('muz-nama').value = '';
+      document.getElementById('muz-jiwa').value = '1';
+      document.getElementById('muz-beras').value = '';
+      document.getElementById('muz-uang').value = '';
+      document.getElementById('muz-keterangan').value = '';
+
+      saveLocalStateOnly();
+      renderAmilView();
+      showToast(`Data Muzakki "${nama}" berhasil disimpan & tersinkron!`, 'success');
+
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal(`Data Muzakki (${nama}) dicatat`, getActiveYear());
+      }
+    }
+
+    function deleteAmilMuzakki(id) {
+      if (!canModifyData()) {
+        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Data Muzakki',
+        'Data muzakki ini akan dihapus dari semua perangkat secara real-time.',
+        async () => {
+          appState.settings.amilMuzakki = (appState.settings.amilMuzakki || []).filter(item => item.id !== id);
+          saveLocalStateOnly();
+          renderAmilView();
+          showToast('Data muzakki dihapus', 'info');
+          if (supabaseClient) {
+            await syncConfigToSupabase();
+            await broadcastSyncSignal('Data Muzakki dihapus', getActiveYear());
+          }
+        }
+      );
+    }
+
+    async function submitAmilMustahiq(event) {
+      event.preventDefault();
+      if (!canModifyData()) {
+        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        return;
+      }
+
+      const tanggal = document.getElementById('mus-tanggal').value;
+      const wilayahVal = document.getElementById('mus-wilayah').value;
+      const nama = document.getElementById('mus-nama').value.trim();
+      const asnaf = document.getElementById('mus-asnaf').value;
+      const beras = Number(document.getElementById('mus-beras').value) || 0;
+      const uang = Number(document.getElementById('mus-uang').value) || 0;
+      const status = document.getElementById('mus-status').value;
+      const keterangan = document.getElementById('mus-keterangan').value.trim();
+
+      if (!tanggal || !wilayahVal || !nama) {
+        showToast('Lengkapi tanggal, wilayah Desa/Kelompok, dan nama mustahiq.', 'error');
+        return;
+      }
+
+      const { desaId, kelompokId, wilayahLabel } = resolveWilayahLabel(wilayahVal);
+      if (!Array.isArray(appState.settings.amilMustahiq)) appState.settings.amilMustahiq = [];
+
+      appState.settings.amilMustahiq.push({
+        id: 'mus_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tahun: tanggal.slice(0, 4),
+        tanggal,
+        desaId,
+        kelompokId,
+        wilayah: wilayahLabel,
+        nama,
+        asnaf,
+        beras,
+        uang,
+        status,
+        keterangan
+      });
+
+      document.getElementById('mus-nama').value = '';
+      document.getElementById('mus-beras').value = '';
+      document.getElementById('mus-uang').value = '';
+      document.getElementById('mus-keterangan').value = '';
+
+      saveLocalStateOnly();
+      renderAmilView();
+      showToast(`Data Mustahiq "${nama}" berhasil disimpan & tersinkron!`, 'success');
+
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal(`Data Mustahiq (${nama}) dicatat`, getActiveYear());
+      }
+    }
+
+    async function toggleMustahiqStatus(id) {
+      if (!canModifyData()) return;
+      const item = (appState.settings.amilMustahiq || []).find(m => m.id === id);
+      if (!item) return;
+      item.status = item.status === 'Sudah Disalurkan' ? 'Belum Disalurkan' : 'Sudah Disalurkan';
+      saveLocalStateOnly();
+      renderAmilView();
+      showToast(`Status penyaluran ${item.nama}: ${item.status}`, 'info');
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal(`Status Mustahiq (${item.nama}) diperbarui`, getActiveYear());
+      }
+    }
+
+    function deleteAmilMustahiq(id) {
+      if (!canModifyData()) {
+        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Data Mustahiq',
+        'Data mustahiq ini akan dihapus dari semua perangkat secara real-time.',
+        async () => {
+          appState.settings.amilMustahiq = (appState.settings.amilMustahiq || []).filter(item => item.id !== id);
+          saveLocalStateOnly();
+          renderAmilView();
+          showToast('Data mustahiq dihapus', 'info');
+          if (supabaseClient) {
+            await syncConfigToSupabase();
+            await broadcastSyncSignal('Data Mustahiq dihapus', getActiveYear());
+          }
+        }
+      );
+    }
+
+    function renderAmilView() {
+      const y = getActiveYear();
+      const rekapTitle = document.getElementById('amil-rekap-title');
+      if (rekapTitle) {
+        rekapTitle.textContent = `REKAPITULASI AMIL (MUZAKKI & MUSTAHIQ) TAHUN ${y}`;
+      }
+
+      const desaFilter = document.getElementById('filter-amil-desa')?.value || 'ALL';
+      const klpFilter = document.getElementById('filter-amil-kelompok')?.value || 'ALL';
+      const searchQ = (document.getElementById('search-amil')?.value || '').toLowerCase().trim();
+
+      const allMuzakki = (appState.settings.amilMuzakki || []).filter(m => !m.tahun || String(m.tahun) === y);
+      const allMustahiq = (appState.settings.amilMustahiq || []).filter(m => !m.tahun || String(m.tahun) === y);
+
+      const matchFilter = item => {
+        if (desaFilter !== 'ALL' && item.desaId !== desaFilter) return false;
+        if (klpFilter !== 'ALL' && item.kelompokId !== klpFilter) return false;
+        if (searchQ) {
+          const hay = `${item.nama} ${item.wilayah} ${item.jenis || ''} ${item.asnaf || ''} ${item.keterangan || ''}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      };
+
+      const filteredMuzakki = allMuzakki.filter(matchFilter).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+      const filteredMustahiq = allMustahiq.filter(matchFilter).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+
+      // KPI Ringkasan
+      const sumMuzKk = filteredMuzakki.length;
+      const sumMuzJiwa = filteredMuzakki.reduce((acc, m) => acc + (Number(m.jiwa) || 1), 0);
+      const sumMuzBeras = filteredMuzakki.reduce((acc, m) => acc + (Number(m.beras) || 0), 0);
+      const sumMuzUang = filteredMuzakki.reduce((acc, m) => acc + (Number(m.uang) || 0), 0);
+
+      const sumMusCount = filteredMustahiq.length;
+      const sumMusDone = filteredMustahiq.filter(m => m.status === 'Sudah Disalurkan').length;
+      const sumMusWait = sumMusCount - sumMusDone;
+      const sumMusBeras = filteredMustahiq.reduce((acc, m) => acc + (Number(m.beras) || 0), 0);
+      const sumMusUang = filteredMustahiq.reduce((acc, m) => acc + (Number(m.uang) || 0), 0);
+
+      const kpiMuzKk = document.getElementById('amil-kpi-muzakki-kk');
+      const kpiMuzBeras = document.getElementById('amil-kpi-terkumpul-beras');
+      const kpiMuzUang = document.getElementById('amil-kpi-terkumpul-uang');
+      const kpiMusCount = document.getElementById('amil-kpi-mustahiq-count');
+      const kpiMusStatus = document.getElementById('amil-kpi-mustahiq-status');
+      const kpiSalurBeras = document.getElementById('amil-kpi-salur-beras');
+      const kpiSalurUang = document.getElementById('amil-kpi-salur-uang');
+
+      if (kpiMuzKk) kpiMuzKk.textContent = `${sumMuzKk} KK / ${sumMuzJiwa} Jiwa`;
+      if (kpiMuzBeras) kpiMuzBeras.textContent = `${sumMuzBeras.toLocaleString('id-ID')} Kg Beras`;
+      if (kpiMuzUang) kpiMuzUang.textContent = formatRupiah(sumMuzUang);
+      if (kpiMusCount) kpiMusCount.textContent = `${sumMusCount} Penerima`;
+      if (kpiMusStatus) kpiMusStatus.textContent = `${sumMusDone} tersalurkan • ${sumMusWait} menunggu`;
+      if (kpiSalurBeras) kpiSalurBeras.textContent = `${sumMusBeras.toLocaleString('id-ID')} Kg Beras`;
+      if (kpiSalurUang) kpiSalurUang.textContent = formatRupiah(sumMusUang);
+
+      // Tabel Muzakki
+      const tbodyMuz = document.getElementById('tbody-amil-muzakki');
+      const tfootMuz = document.getElementById('tfoot-amil-muzakki');
+      if (tbodyMuz && tfootMuz) {
+        if (filteredMuzakki.length === 0) {
+          tbodyMuz.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data Muzakki pada filter wilayah ini.</td></tr>`;
+        } else {
+          tbodyMuz.innerHTML = filteredMuzakki.map((item, idx) => `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3.5 text-slate-500 font-semibold">${idx + 1}</td>
+              <td class="py-2.5 px-3.5 whitespace-nowrap text-slate-700 tabular-nums">${escapeHtml(item.tanggal)}</td>
+              <td class="py-2.5 px-3.5 font-semibold text-slate-700">${escapeHtml(item.wilayah)}</td>
+              <td class="py-2.5 px-3.5 font-bold text-slate-900">${escapeHtml(item.nama)}</td>
+              <td class="py-2.5 px-3.5 text-center font-semibold text-slate-700 tabular-nums">${Number(item.jiwa) || 1}</td>
+              <td class="py-2.5 px-3.5">
+                <span class="inline-flex px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold">
+                  ${escapeHtml(item.jenis || 'Zakat Fitrah')}
+                </span>
+              </td>
+              <td class="py-2.5 px-3.5 text-right font-bold text-emerald-700 tabular-nums">${(Number(item.beras) || 0) > 0 ? Number(item.beras).toLocaleString('id-ID') + ' Kg' : '-'}</td>
+              <td class="py-2.5 px-3.5 text-right font-bold text-emerald-800 tabular-nums">${(Number(item.uang) || 0) > 0 ? formatRupiah(item.uang) : '-'}</td>
+              <td class="py-2.5 px-3.5 text-slate-600">${escapeHtml(item.keterangan || '-')}</td>
+              <td class="admin-petugas-only py-2.5 px-3.5 text-center no-print ${isViewerRole() ? 'hidden' : ''}">
+                <button type="button" onclick="deleteAmilMuzakki('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition" title="Hapus">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
-              </li>
-            `).join('')}
-          </ul>
+              </td>
+            </tr>
+          `).join('');
+        }
 
-          <div class="flex gap-1.5 pt-1">
-            <input type="text" id="new-klp-${escapeHtml(desa.id)}" placeholder="Nama kelompok baru..." class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-xl" />
-            <button type="button" onclick="addKelompokToDesa('${escapeHtml(desa.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-              + Tambah
-            </button>
-          </div>
-        </div>
-      `).join('');
+        tfootMuz.innerHTML = `
+          <tr class="bg-teal-50/80 border-t-2 border-teal-200 font-extrabold text-teal-950">
+            <td colspan="4" class="py-3 px-4 text-right">TOTAL MUZAKKI (${sumMuzKk} KK)</td>
+            <td class="py-3 px-3.5 text-center tabular-nums">${sumMuzJiwa}</td>
+            <td></td>
+            <td class="py-3 px-3.5 text-right tabular-nums">${sumMuzBeras.toLocaleString('id-ID')} Kg</td>
+            <td class="py-3 px-3.5 text-right tabular-nums">${formatRupiah(sumMuzUang)}</td>
+            <td colspan="2"></td>
+          </tr>
+        `;
+      }
+
+      // Tabel Mustahiq
+      const tbodyMus = document.getElementById('tbody-amil-mustahiq');
+      const tfootMus = document.getElementById('tfoot-amil-mustahiq');
+      if (tbodyMus && tfootMus) {
+        if (filteredMustahiq.length === 0) {
+          tbodyMus.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data Mustahiq pada filter wilayah ini.</td></tr>`;
+        } else {
+          tbodyMus.innerHTML = filteredMustahiq.map((item, idx) => {
+            const isDone = item.status === 'Sudah Disalurkan';
+            const statusBadge = isDone
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : 'bg-amber-100 text-amber-800 border-amber-200';
+            return `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 px-3.5 text-slate-500 font-semibold">${idx + 1}</td>
+                <td class="py-2.5 px-3.5 whitespace-nowrap text-slate-700 tabular-nums">${escapeHtml(item.tanggal)}</td>
+                <td class="py-2.5 px-3.5 font-semibold text-slate-700">${escapeHtml(item.wilayah)}</td>
+                <td class="py-2.5 px-3.5 font-bold text-slate-900">${escapeHtml(item.nama)}</td>
+                <td class="py-2.5 px-3.5">
+                  <span class="inline-flex px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold">
+                    ${escapeHtml(item.asnaf || 'Fakir')}
+                  </span>
+                </td>
+                <td class="py-2.5 px-3.5 text-right font-bold text-amber-800 tabular-nums">${(Number(item.beras) || 0) > 0 ? Number(item.beras).toLocaleString('id-ID') + ' Kg' : '-'}</td>
+                <td class="py-2.5 px-3.5 text-right font-bold text-amber-900 tabular-nums">${(Number(item.uang) || 0) > 0 ? formatRupiah(item.uang) : '-'}</td>
+                <td class="py-2.5 px-3.5 text-center">
+                  <button type="button" onclick="toggleMustahiqStatus('${escapeHtml(item.id)}')" class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${statusBadge} ${isViewerRole() ? 'cursor-default' : 'cursor-pointer hover:opacity-80'}">
+                    ${escapeHtml(item.status || 'Sudah Disalurkan')}
+                  </button>
+                </td>
+                <td class="py-2.5 px-3.5 text-slate-600">${escapeHtml(item.keterangan || '-')}</td>
+                <td class="admin-petugas-only py-2.5 px-3.5 text-center no-print ${isViewerRole() ? 'hidden' : ''}">
+                  <button type="button" onclick="deleteAmilMustahiq('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        tfootMus.innerHTML = `
+          <tr class="bg-amber-50/80 border-t-2 border-amber-200 font-extrabold text-amber-950">
+            <td colspan="5" class="py-3 px-4 text-right">TOTAL PENYALURAN MUSTAHIQ (${sumMusCount} Penerima)</td>
+            <td class="py-3 px-3.5 text-right tabular-nums">${sumMusBeras.toLocaleString('id-ID')} Kg</td>
+            <td class="py-3 px-3.5 text-right tabular-nums">${formatRupiah(sumMusUang)}</td>
+            <td colspan="3"></td>
+          </tr>
+        `;
+      }
+
+      // Tabel Rekapitulasi per Desa & Kelompok
+      const tbodyRekap = document.getElementById('tbody-amil-rekap');
+      const tfootRekap = document.getElementById('tfoot-amil-rekap');
+      if (tbodyRekap && tfootRekap) {
+        let html = '';
+        let gKk = 0, gJiwa = 0, gInBeras = 0, gInUang = 0, gMus = 0, gOutBeras = 0, gOutUang = 0;
+
+        appState.desas.forEach(desa => {
+          if (desaFilter !== 'ALL' && desa.id !== desaFilter) return;
+
+          html += `
+            <tr class="bg-emerald-50 border-y border-emerald-200">
+              <td colspan="9" class="py-2 px-3 font-extrabold text-emerald-950 uppercase tracking-wide">
+                DESA ${escapeHtml(desa.nama)}
+              </td>
+            </tr>
+          `;
+
+          let dKk = 0, dJiwa = 0, dInBeras = 0, dInUang = 0, dMus = 0, dOutBeras = 0, dOutUang = 0;
+
+          const desaDirectMuz = allMuzakki.filter(m => m.desaId === desa.id && !m.kelompokId);
+          const desaDirectMus = allMustahiq.filter(m => m.desaId === desa.id && !m.kelompokId);
+          if (klpFilter === 'ALL' && (desaDirectMuz.length > 0 || desaDirectMus.length > 0)) {
+            const kKk = desaDirectMuz.length;
+            const kJiwa = desaDirectMuz.reduce((a, b) => a + (Number(b.jiwa) || 1), 0);
+            const kInBeras = desaDirectMuz.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+            const kInUang = desaDirectMuz.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+            const kMus = desaDirectMus.length;
+            const kOutBeras = desaDirectMus.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+            const kOutUang = desaDirectMus.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+
+            dKk += kKk; dJiwa += kJiwa; dInBeras += kInBeras; dInUang += kInUang;
+            dMus += kMus; dOutBeras += kOutBeras; dOutUang += kOutUang;
+
+            html += `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 text-center border-r border-slate-200 text-slate-400">•</td>
+                <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-700">[Tingkat Desa] Desa ${escapeHtml(desa.nama)}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kKk}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kJiwa}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${kInBeras.toLocaleString('id-ID')}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${formatNumber(kInUang)}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kMus}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${kOutBeras.toLocaleString('id-ID')}</td>
+                <td class="py-2 px-2.5 text-right font-bold text-emerald-800 tabular-nums">${formatNumber(kOutUang)}</td>
+              </tr>
+            `;
+          }
+
+          (desa.kelompoks || []).forEach((klp, idx) => {
+            if (klpFilter !== 'ALL' && klp.id !== klpFilter) return;
+
+            const kMuz = allMuzakki.filter(m => m.kelompokId === klp.id);
+            const kMusList = allMustahiq.filter(m => m.kelompokId === klp.id);
+
+            const kKk = kMuz.length;
+            const kJiwa = kMuz.reduce((a, b) => a + (Number(b.jiwa) || 1), 0);
+            const kInBeras = kMuz.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+            const kInUang = kMuz.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+            const kMus = kMusList.length;
+            const kOutBeras = kMusList.reduce((a, b) => a + (Number(b.beras) || 0), 0);
+            const kOutUang = kMusList.reduce((a, b) => a + (Number(b.uang) || 0), 0);
+
+            dKk += kKk; dJiwa += kJiwa; dInBeras += kInBeras; dInUang += kInUang;
+            dMus += kMus; dOutBeras += kOutBeras; dOutUang += kOutUang;
+
+            html += `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 text-center border-r border-slate-200 text-slate-500 font-semibold">${idx + 1}</td>
+                <td class="py-2 px-3 border-r border-slate-200 font-bold text-slate-800">${escapeHtml(klp.nama)}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kKk}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kJiwa}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${kInBeras.toLocaleString('id-ID')}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${formatNumber(kInUang)}</td>
+                <td class="py-2 px-2.5 text-center border-r border-slate-200 tabular-nums">${kMus}</td>
+                <td class="py-2 px-2.5 text-right border-r border-slate-200 tabular-nums">${kOutBeras.toLocaleString('id-ID')}</td>
+                <td class="py-2 px-2.5 text-right font-bold text-emerald-800 tabular-nums">${formatNumber(kOutUang)}</td>
+              </tr>
+            `;
+          });
+
+          gKk += dKk; gJiwa += dJiwa; gInBeras += dInBeras; gInUang += dInUang;
+          gMus += dMus; gOutBeras += dOutBeras; gOutUang += dOutUang;
+
+          html += `
+            <tr class="bg-amber-50 font-bold text-amber-950 border-t border-amber-200">
+              <td class="py-2 px-3 border-r border-amber-200"></td>
+              <td class="py-2 px-3 border-r border-amber-200">Subtotal Desa ${escapeHtml(desa.nama)}</td>
+              <td class="py-2 px-2.5 text-center border-r border-amber-200 tabular-nums">${dKk}</td>
+              <td class="py-2 px-2.5 text-center border-r border-amber-200 tabular-nums">${dJiwa}</td>
+              <td class="py-2 px-2.5 text-right border-r border-amber-200 tabular-nums">${dInBeras.toLocaleString('id-ID')}</td>
+              <td class="py-2 px-2.5 text-right border-r border-amber-200 tabular-nums">${formatNumber(dInUang)}</td>
+              <td class="py-2 px-2.5 text-center border-r border-amber-200 tabular-nums">${dMus}</td>
+              <td class="py-2 px-2.5 text-right border-r border-amber-200 tabular-nums">${dOutBeras.toLocaleString('id-ID')}</td>
+              <td class="py-2 px-2.5 text-right font-extrabold bg-amber-100 tabular-nums">${formatNumber(dOutUang)}</td>
+            </tr>
+          `;
+        });
+
+        tbodyRekap.innerHTML = html;
+        tfootRekap.innerHTML = `
+          <tr class="bg-emerald-950 text-white font-extrabold text-xs">
+            <td colspan="2" class="py-3 px-3 border-r border-emerald-800">TOTAL KESELURUHAN AMIL</td>
+            <td class="py-3 px-2.5 text-center border-r border-emerald-800 tabular-nums">${gKk}</td>
+            <td class="py-3 px-2.5 text-center border-r border-emerald-800 tabular-nums">${gJiwa}</td>
+            <td class="py-3 px-2.5 text-right border-r border-emerald-800 tabular-nums">${gInBeras.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-2.5 text-right border-r border-emerald-800 tabular-nums">${formatNumber(gInUang)}</td>
+            <td class="py-3 px-2.5 text-center border-r border-emerald-800 tabular-nums">${gMus}</td>
+            <td class="py-3 px-2.5 text-right border-r border-emerald-800 tabular-nums">${gOutBeras.toLocaleString('id-ID')}</td>
+            <td class="py-3 px-2.5 text-right bg-emerald-900 tabular-nums">${formatNumber(gOutUang)}</td>
+          </tr>
+        `;
+      }
 
       safeCreateIcons();
     }
 
-    function saveMasterSettings() {
-      if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+    function exportAmilToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, coba beberapa saat lagi.', 'error');
         return;
       }
-      const yd = getActiveYearData();
-      yd.saldoAwal = Number(document.getElementById('set-saldo-awal').value) || 0;
-      appState.settings.ketua = document.getElementById('set-ketua').value.trim();
-      appState.settings.bendahara = document.getElementById('set-bendahara').value.trim();
-      appState.settings.sekretaris = document.getElementById('set-sekretaris').value.trim();
-      saveLocalStateOnly();
-      syncConfigToSupabase();
-      refreshAllViews();
-      showToast('Pengaturan saldo awal & pengurus daerah tersimpan', 'success');
+      try {
+        const y = getActiveYear();
+        const wb = XLSX.utils.book_new();
+        const muzList = (appState.settings.amilMuzakki || []).filter(m => !m.tahun || String(m.tahun) === y);
+        const musList = (appState.settings.amilMustahiq || []).filter(m => !m.tahun || String(m.tahun) === y);
+
+        const muzSheetData = [
+          [`DATA MUZAKKI DAERAH JEPARA TAHUN ${y}`],
+          [],
+          ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUZAKKI', 'JUMLAH JIWA', 'JENIS ZAKAT', 'BERAS (KG)', 'UANG (RP)', 'KETERANGAN'],
+          ...muzList.map((m, idx) => [
+            idx + 1,
+            m.tanggal || '',
+            m.wilayah || '',
+            m.nama || '',
+            Number(m.jiwa) || 1,
+            m.jenis || 'Zakat Fitrah',
+            Number(m.beras) || 0,
+            Number(m.uang) || 0,
+            m.keterangan || ''
+          ])
+        ];
+
+        const musSheetData = [
+          [`DATA MUSTAHIQ DAERAH JEPARA TAHUN ${y}`],
+          [],
+          ['NO', 'TANGGAL', 'DESA / KELOMPOK', 'NAMA MUSTAHIQ', 'GOLONGAN ASNAF', 'SALUR BERAS (KG)', 'SALUR UANG (RP)', 'STATUS', 'KETERANGAN'],
+          ...musList.map((m, idx) => [
+            idx + 1,
+            m.tanggal || '',
+            m.wilayah || '',
+            m.nama || '',
+            m.asnaf || 'Fakir',
+            Number(m.beras) || 0,
+            Number(m.uang) || 0,
+            m.status || 'Sudah Disalurkan',
+            m.keterangan || ''
+          ])
+        ];
+
+        const wsMuz = XLSX.utils.aoa_to_sheet(muzSheetData);
+        wsMuz['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 30 }];
+        XLSX.utils.book_append_sheet(wb, wsMuz, 'DATA MUZAKKI');
+
+        const wsMus = XLSX.utils.aoa_to_sheet(musSheetData);
+        wsMus['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 30 }];
+        XLSX.utils.book_append_sheet(wb, wsMus, 'DATA MUSTAHIQ');
+
+        XLSX.writeFile(wb, `REKAP_AMIL_JEPARA_${y}.xlsx`);
+        showToast('File Excel Rekap Amil berhasil diunduh!', 'success');
+      } catch (e) {
+        showToast('Gagal mengekspor data Amil: ' + (e && e.message ? e.message : e), 'error');
+      }
     }
 
-    function addNewDesa() {
+    // =========================================================================
+    // DATA DESA, KELOMPOK & PENGURUS DAERAH (MASTER VIEW)
+    // =========================================================================
+    function renderMasterView() {
+      const yd = getActiveYearData();
+      const saldoInp = document.getElementById('set-saldo-awal');
+      const ketuaInp = document.getElementById('set-ketua');
+      const sekInp = document.getElementById('set-sekretaris');
+      const bendInp = document.getElementById('set-bendahara');
+
+      if (saldoInp) saldoInp.value = Number(yd.saldoAwal) || 0;
+      if (ketuaInp) ketuaInp.value = appState.settings.ketua || '';
+      if (sekInp) sekInp.value = appState.settings.sekretaris || '';
+      if (bendInp) bendInp.value = appState.settings.bendahara || '';
+
+      // Perbarui blok tanda tangan cetak resmi
+      const signKetua = document.getElementById('print-sign-ketua');
+      const signSek = document.getElementById('print-sign-sekretaris');
+      const signBend = document.getElementById('print-sign-bendahara');
+      const signDate = document.getElementById('print-sign-date');
+      if (signKetua) signKetua.textContent = appState.settings.ketua ? `( ${appState.settings.ketua} )` : '( ................................. )';
+      if (signSek) signSek.textContent = appState.settings.sekretaris ? `( ${appState.settings.sekretaris} )` : '( ................................. )';
+      if (signBend) signBend.textContent = appState.settings.bendahara ? `( ${appState.settings.bendahara} )` : '( ................................. )';
+      if (signDate) {
+        const tglStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        signDate.textContent = `Jepara, ${tglStr}`;
+      }
+
+      const listContainer = document.getElementById('master-desa-list');
+      if (!listContainer) return;
+
+      listContainer.innerHTML = (appState.desas || []).map(desa => {
+        const klps = desa.kelompoks || [];
+        return `
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <h4 class="text-sm font-extrabold text-emerald-950 uppercase">Desa ${escapeHtml(desa.nama)}</h4>
+                <p class="text-[11px] text-slate-500">${klps.length} Kelompok terdaftar</p>
+              </div>
+              <button type="button" onclick="deleteDesa('${escapeHtml(desa.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition flex items-center gap-1" title="Hapus Desa">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                <span>Hapus Desa</span>
+              </button>
+            </div>
+
+            <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              ${klps.length === 0
+                ? `<p class="text-xs text-slate-400 italic py-2">Belum ada kelompok di desa ini.</p>`
+                : klps.map((klp, idx) => `
+                  <div class="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+                    <span class="font-semibold text-slate-800"><span class="text-slate-400 mr-1.5">${idx + 1}.</span>${escapeHtml(klp.nama)}</span>
+                    <button type="button" onclick="deleteKelompok('${escapeHtml(desa.id)}', '${escapeHtml(klp.id)}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50 transition" title="Hapus Kelompok">
+                      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                `).join('')
+              }
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
+              <input type="text" id="new-klp-${escapeHtml(desa.id)}" placeholder="Nama kelompok baru..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600" />
+              <button type="button" onclick="addNewKelompok('${escapeHtml(desa.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition whitespace-nowrap">
+                + Kelompok
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      safeCreateIcons();
+    }
+
+    async function saveMasterSettings() {
       if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        showToast('Akses ditolak: Akun Keimaman (Viewer) tidak dapat mengubah pengaturan.', 'error');
         return;
       }
+
+      const saldoVal = Number(document.getElementById('set-saldo-awal')?.value) || 0;
+      const ketuaVal = (document.getElementById('set-ketua')?.value || '').trim();
+      const sekVal = (document.getElementById('set-sekretaris')?.value || '').trim();
+      const bendVal = (document.getElementById('set-bendahara')?.value || '').trim();
+
+      const yd = getActiveYearData();
+      yd.saldoAwal = Math.max(0, saldoVal);
+      appState.settings.ketua = ketuaVal;
+      appState.settings.sekretaris = sekVal;
+      appState.settings.bendahara = bendVal;
+
+      saveLocalStateOnly();
+      refreshAllViews();
+      showToast(`Pengaturan saldo awal & pengurus tahun ${getActiveYear()} tersimpan!`, 'success');
+
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal('Pengaturan saldo awal & pengurus diperbarui', getActiveYear());
+      }
+    }
+
+    async function addNewDesa() {
+      if (!canModifyData()) return;
       const inp = document.getElementById('new-desa-name');
       const nama = (inp?.value || '').trim();
       if (!nama) {
         showToast('Masukkan nama Desa terlebih dahulu', 'error');
         return;
       }
+
+      const exists = (appState.desas || []).some(d => d.nama.toLowerCase() === nama.toLowerCase());
+      if (exists) {
+        showToast(`Desa "${nama}" sudah terdaftar`, 'error');
+        return;
+      }
+
       appState.desas.push({
-        id: 'desa_' + Date.now(),
+        id: 'desa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         nama,
         kelompoks: []
       });
-      inp.value = '';
+
+      if (inp) inp.value = '';
       saveLocalStateOnly();
-      syncConfigToSupabase();
       populateDropdownsAndFilters();
       refreshAllViews();
-      showToast(`Desa ${nama} berhasil ditambahkan`, 'success');
+      showToast(`Desa "${nama}" berhasil ditambahkan!`, 'success');
+
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal(`Desa ${nama} ditambahkan`, getActiveYear());
+      }
     }
 
-    function addKelompokToDesa(desaId) {
-      if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+    function deleteDesa(desaId) {
+      if (!canModifyData()) return;
+      if ((appState.desas || []).length <= 1) {
+        showToast('Minimal harus tersisa 1 wilayah Desa di dalam sistem', 'error');
         return;
       }
+      const dObj = (appState.desas || []).find(d => d.id === desaId);
+      if (!dObj) return;
+
+      openConfirmModal(
+        'Hapus Wilayah Desa',
+        `Desa "${dObj.nama}" beserta daftar kelompok di dalamnya akan dihapus dari master wilayah.`,
+        async () => {
+          appState.desas = appState.desas.filter(d => d.id !== desaId);
+          saveLocalStateOnly();
+          populateDropdownsAndFilters();
+          refreshAllViews();
+          showToast(`Desa "${dObj.nama}" dihapus`, 'info');
+
+          if (supabaseClient) {
+            await syncConfigToSupabase();
+            await broadcastSyncSignal(`Desa ${dObj.nama} dihapus`, getActiveYear());
+          }
+        }
+      );
+    }
+
+    async function addNewKelompok(desaId) {
+      if (!canModifyData()) return;
+      const dObj = (appState.desas || []).find(d => d.id === desaId);
+      if (!dObj) return;
+
       const inp = document.getElementById(`new-klp-${desaId}`);
       const nama = (inp?.value || '').trim().toUpperCase();
       if (!nama) {
         showToast('Masukkan nama Kelompok terlebih dahulu', 'error');
         return;
       }
-      const desa = appState.desas.find(d => d.id === desaId);
-      if (!desa) return;
-      desa.kelompoks.push({
+
+      if (!Array.isArray(dObj.kelompoks)) dObj.kelompoks = [];
+      const exists = dObj.kelompoks.some(k => k.nama.toUpperCase() === nama);
+      if (exists) {
+        showToast(`Kelompok "${nama}" sudah ada di Desa ${dObj.nama}`, 'error');
+        return;
+      }
+
+      dObj.kelompoks.push({
         id: 'klp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         nama
       });
-      inp.value = '';
+
+      if (inp) inp.value = '';
       saveLocalStateOnly();
-      syncConfigToSupabase();
       populateDropdownsAndFilters();
       refreshAllViews();
-      showToast(`Kelompok ${nama} ditambahkan ke Desa ${desa.nama}`, 'success');
+      showToast(`Kelompok "${nama}" ditambahkan ke Desa ${dObj.nama}`, 'success');
+
+      if (supabaseClient) {
+        await syncConfigToSupabase();
+        await broadcastSyncSignal(`Kelompok ${nama} ditambahkan`, getActiveYear());
+      }
     }
 
     function deleteKelompok(desaId, klpId) {
-      if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
-        return;
-      }
+      if (!canModifyData()) return;
+      const dObj = (appState.desas || []).find(d => d.id === desaId);
+      if (!dObj) return;
+      const kObj = (dObj.kelompoks || []).find(k => k.id === klpId);
+      if (!kObj) return;
+
       openConfirmModal(
         'Hapus Kelompok',
-        'Kelompok ini akan dihapus dari daftar wilayah Desa di semua perangkat.',
-        () => {
-          const desa = appState.desas.find(d => d.id === desaId);
-          if (!desa) return;
-          desa.kelompoks = (desa.kelompoks || []).filter(k => k.id !== klpId);
+        `Kelompok "${kObj.nama}" akan dihapus dari Desa ${dObj.nama}.`,
+        async () => {
+          dObj.kelompoks = (dObj.kelompoks || []).filter(k => k.id !== klpId);
           saveLocalStateOnly();
-          syncConfigToSupabase();
           populateDropdownsAndFilters();
           refreshAllViews();
-          showToast('Kelompok dihapus', 'info');
+          showToast(`Kelompok "${kObj.nama}" dihapus`, 'info');
+
+          if (supabaseClient) {
+            await syncConfigToSupabase();
+            await broadcastSyncSignal(`Kelompok ${kObj.nama} dihapus`, getActiveYear());
+          }
         }
       );
     }
 
-    function deleteDesa(desaId) {
-      if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
-        return;
+    // =========================================================================
+    // EKSPOR EXCEL FORMAT TEMPLATE TERPADU (.XLSX)
+    // =========================================================================
+    function applyExcelCellStyle(ws, rowIdx, colIdx, styleObj, numFmt = null) {
+      if (!ws || typeof XLSX === 'undefined') return;
+      const cellRef = XLSX.utils.encode_cell({ r: rowIdx, c: colIdx });
+      if (!ws[cellRef]) {
+        ws[cellRef] = { t: 's', v: '' };
       }
-      openConfirmModal(
-        'Hapus Wilayah Desa',
-        'Seluruh daftar kelompok di bawah Desa ini juga akan terhapus.',
-        () => {
-          appState.desas = appState.desas.filter(d => d.id !== desaId);
-          saveLocalStateOnly();
-          syncConfigToSupabase();
-          populateDropdownsAndFilters();
-          refreshAllViews();
-          showToast('Wilayah Desa dihapus', 'info');
-        }
-      );
+      if (styleObj) {
+        ws[cellRef].s = styleObj;
+      }
+      if (numFmt && ws[cellRef].t === 'n') {
+        ws[cellRef].z = numFmt;
+      }
     }
 
-    // =========================================================================
-    // EKSPOR EXCEL TERFORMAT (.XLSX)
-    // =========================================================================
     function buildReportMatricesForSheet() {
       const y = getActiveYear();
       const yd = getActiveYearData();
       const saldoAwal = Number(yd.saldoAwal) || 0;
 
+      // 1. Sheet LAPORAN KEUANGAN
       const kasRows = [
-        ['LAPORAN KEUANGAN DAERAH JEPARA', '', '', '', '', '', ''],
-        [`TAHUN ANGGARAN ${y}`, '', '', '', '', '', ''],
-        ['', '', '', '', '', '', ''],
-        ['NO', 'TANGGAL', 'URAIAN TRANSAKSI', 'PEMASUKAN (RP)', 'PENGELUARAN (RP)', 'SALDO (RP)', 'KETERANGAN / BUKTI']
+        [`LAPORAN KEUANGAN DAERAH JEPARA TAHUN ${y}`, '', '', '', '', '', ''],
+        ['PENGURUS DAERAH JEPARA', '', '', '', '', '', ''],
+        [],
+        ['NO', 'TANGGAL', 'URAIAN TRANSAKSI', 'PEMASUKAN (RP)', 'PENGELUARAN (RP)', 'SALDO (RP)', 'KETERANGAN']
       ];
 
-      const combinedTx = [];
-      (yd.pemasukan || []).forEach(p => {
-        combinedTx.push({
-          tanggal: p.tanggal || `${y}-01-01`,
-          uraian: `[${p.uraianJenis || 'MASUK'}] ${p.sumber || ''}`,
-          masuk: Number(p.nominal) || 0,
-          keluar: 0,
-          ket: [p.keterangan, p.bukti].filter(Boolean).join(' • ')
-        });
-      });
-      (yd.pengeluaran || []).forEach(o => {
-        combinedTx.push({
-          tanggal: o.tanggal || `${y}-01-01`,
-          uraian: `[${o.kategori || 'KELUAR'}] ${o.uraian || ''}`,
-          masuk: 0,
-          keluar: Number(o.nominal) || 0,
-          ket: [o.keterangan, o.bukti].filter(Boolean).join(' • ')
-        });
-      });
-      combinedTx.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-
       let runningSaldo = saldoAwal;
-      let sumMasuk = 0;
-      let sumKeluar = 0;
-      kasRows.push(['-', `${y}-01-01`, 'SALDO AWAL TAHUN', saldoAwal, 0, runningSaldo, 'Saldo Pembuka']);
+      let totalMasuk = 0;
+      let totalKeluar = 0;
 
-      combinedTx.forEach((tx, idx) => {
+      kasRows.push(['', `${y}-01-01`, 'SALDO AWAL TAHUN', saldoAwal, 0, runningSaldo, 'Saldo pembuka kas daerah']);
+
+      const combinedTxs = [
+        ...(yd.pemasukan || []).map(item => ({
+          type: 'IN',
+          tanggal: item.tanggal || `${y}-01-01`,
+          uraian: `[${item.uraianJenis}] ${item.sumber}`,
+          masuk: Number(item.nominal) || 0,
+          keluar: 0,
+          keterangan: [item.keterangan, item.bukti ? `Bukti: ${item.bukti}` : ''].filter(Boolean).join(' • ')
+        })),
+        ...(yd.pengeluaran || []).map(item => ({
+          type: 'OUT',
+          tanggal: item.tanggal || `${y}-01-01`,
+          uraian: `[${item.kategori}] ${item.uraian}`,
+          masuk: 0,
+          keluar: Number(item.nominal) || 0,
+          keterangan: [item.keterangan, item.bukti ? `Nota: ${item.bukti}` : ''].filter(Boolean).join(' • ')
+        }))
+      ].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+      combinedTxs.forEach((tx, idx) => {
+        totalMasuk += tx.masuk;
+        totalKeluar += tx.keluar;
         runningSaldo += tx.masuk - tx.keluar;
-        sumMasuk += tx.masuk;
-        sumKeluar += tx.keluar;
-        kasRows.push([idx + 1, tx.tanggal, tx.uraian, tx.masuk, tx.keluar, runningSaldo, tx.ket]);
+        kasRows.push([idx + 1, tx.tanggal, tx.uraian, tx.masuk, tx.keluar, runningSaldo, tx.keterangan]);
       });
 
-      kasRows.push(['', '', 'TOTAL KESELURUHAN', saldoAwal + sumMasuk, sumKeluar, runningSaldo, '']);
+      kasRows.push(['', '', 'TOTAL MUTASI & SALDO AKHIR', totalMasuk, totalKeluar, runningSaldo, '']);
 
+      // 2. Sheet REKAP IR KELOMPOK
       const { irByKelompok } = computeAutoIrAndSodaqoh();
       const irRows = [
-        [`REKAPITULASI IR KELOMPOK-KELOMPOK TAHUN ${y}`, '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
-        ['PENGURUS DAERAH JEPARA', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
-        ['', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+        [`REKAPITULASI IR KELOMPOK-KELOMPOK TAHUN ${y}`, ...new Array(14).fill('')],
+        ['PENGURUS DAERAH JEPARA', ...new Array(14).fill('')],
+        [],
         ['NO', 'KELOMPOK', ...MONTHS_FULL, 'TOTAL']
       ];
 
-      const irGrandMonthly = new Array(12).fill(0);
+      const grandMonthly = new Array(12).fill(0);
       appState.desas.forEach(desa => {
-        irRows.push(['', `DESA ${String(desa.nama || '').toUpperCase()}`, '', '', '', '', '', '', '', '', '', '', '', '', '']);
+        irRows.push(['', `DESA ${desa.nama.toUpperCase()}`, ...new Array(13).fill('')]);
         const desaMonthly = new Array(12).fill(0);
+
         (desa.kelompoks || []).forEach((klp, idx) => {
           const vals = irByKelompok[klp.id] || new Array(12).fill(0);
-          const rowSum = vals.reduce((a, b) => a + b, 0);
+          let rowSum = 0;
           vals.forEach((v, m) => {
             desaMonthly[m] += v;
-            irGrandMonthly[m] += v;
+            rowSum += v;
           });
           irRows.push([idx + 1, klp.nama, ...vals, rowSum]);
         });
-        const desaSum = desaMonthly.reduce((a, b) => a + b, 0);
+
+        let desaSum = 0;
+        desaMonthly.forEach((v, m) => {
+          grandMonthly[m] += v;
+          desaSum += v;
+        });
         irRows.push(['', `Subtotal Desa ${desa.nama}`, ...desaMonthly, desaSum]);
       });
-      const irGrandTotal = irGrandMonthly.reduce((a, b) => a + b, 0);
-      irRows.push(['', 'TOTAL KESELURUHAN IR', ...irGrandMonthly, irGrandTotal]);
 
+      const grandIrTotal = grandMonthly.reduce((a, b) => a + b, 0);
+      irRows.push(['', 'TOTAL KESELURUHAN IR', ...grandMonthly, grandIrTotal]);
+
+      // 3. Sheet SODAQOH DESA
       const monthSel = document.getElementById('filter-sdq-month');
-      const monthVal = monthSel && monthSel.value !== 'ALL' ? monthSel.value : String(new Date().getMonth());
-      const monthLabel = MONTHS_FULL[Number(monthVal)] || 'JANUARI';
+      const monthVal = monthSel ? monthSel.value : String(new Date().getMonth());
+      const monthLabel = monthVal === 'ALL' ? 'TAHUNAN' : (MONTHS_FULL[Number(monthVal)] || 'JANUARI');
       const { groupMatrix, desaBottomMatrix } = computeSodakohTemplateData(monthVal);
 
       const sdqRows = [
-        [`SODAKOH DESA ${monthLabel} ${y}`, '', '', '', '', '', '', '', '', '', ''],
-        ['', '', '', '', '', '', '', '', '', '', ''],
+        [`SODAKOH DESA ${monthLabel} ${y}`, ...new Array(10).fill('')],
+        [],
         ['NO', 'KELOMPOK', ...SDQ_GROUP_COLUMNS, 'TOTAL']
       ];
+
       const desaBannerRows = [];
       const jumlahRows = [];
 
       appState.desas.forEach(desa => {
         desaBannerRows.push(sdqRows.length);
-        sdqRows.push([`DESA ${String(desa.nama || '').toUpperCase()}`, '', '', '', '', '', '', '', '', '', '']);
-        const desaSums = SDQ_GROUP_COLUMNS.map(() => 0);
+        sdqRows.push([`DESA ${desa.nama.toUpperCase()}`, ...new Array(10).fill('')]);
+
+        const desaSums = {};
+        SDQ_GROUP_COLUMNS.forEach(col => { desaSums[col] = 0; });
 
         (desa.kelompoks || []).forEach((klp, idx) => {
           const vals = groupMatrix[klp.id] || {};
-          const rowVals = SDQ_GROUP_COLUMNS.map((col, cIdx) => {
+          let rowSum = 0;
+          const colVals = SDQ_GROUP_COLUMNS.map(col => {
             const v = Number(vals[col]) || 0;
-            desaSums[cIdx] += v;
+            desaSums[col] += v;
+            rowSum += v;
             return v;
           });
-          const rowSum = rowVals.reduce((a, b) => a + b, 0);
-          sdqRows.push([idx + 1, klp.nama, ...rowVals, rowSum]);
+          sdqRows.push([idx + 1, klp.nama, ...colVals, rowSum]);
         });
 
+        const desaSubVals = SDQ_GROUP_COLUMNS.map(col => desaSums[col]);
+        const desaTotal = desaSubVals.reduce((a, b) => a + b, 0);
         jumlahRows.push(sdqRows.length);
-        const desaTotal = desaSums.reduce((a, b) => a + b, 0);
-        sdqRows.push(['', `Subtotal Desa ${desa.nama}`, ...desaSums, desaTotal]);
+        sdqRows.push(['', `Subtotal Desa ${desa.nama}`, ...desaSubVals, desaTotal]);
       });
 
-      sdqRows.push(['', '', '', '', '', '', '', '', '', '', '']);
+      sdqRows.push([]);
       const bottomHeaderRow = sdqRows.length;
-      const bottomHeader = [
-        'JENIS SETORAN DESA',
-        '',
-        ...appState.desas.map(d => `DESA ${String(d.nama || '').toUpperCase()}`),
-        'TOTAL'
-      ];
-      while (bottomHeader.length < 11) bottomHeader.push('');
-      sdqRows.push(bottomHeader);
+      sdqRows.push(['JENIS SETORAN DESA', '', ...appState.desas.map(d => `DESA ${d.nama.toUpperCase()}`), 'TOTAL']);
 
       const bottomStartRow = sdqRows.length;
       SDQ_DESA_ROWS.forEach(rName => {
-        const dVals = appState.desas.map(d => Number((desaBottomMatrix[rName] || {})[d.id]) || 0);
-        const rSum = dVals.reduce((a, b) => a + b, 0);
-        const bRow = [rName, '', ...dVals, rSum];
-        while (bRow.length < 11) bRow.push('');
-        sdqRows.push(bRow);
+        let rSum = 0;
+        const dVals = appState.desas.map(d => {
+          const v = Number((desaBottomMatrix[rName] || {})[d.id]) || 0;
+          rSum += v;
+          return v;
+        });
+        sdqRows.push([rName, '', ...dVals, rSum]);
       });
       const bottomEndRow = sdqRows.length - 1;
 
-      return {
-        kasRows,
-        irRows,
-        sdqRows,
-        sdqMeta: {
-          desaBannerRows,
-          jumlahRows,
-          bottomHeaderRow,
-          bottomStartRow,
-          bottomEndRow,
-          bottomColCount: appState.desas.length + 3
-        }
+      const sdqMeta = {
+        desaBannerRows,
+        jumlahRows,
+        bottomHeaderRow,
+        bottomStartRow,
+        bottomEndRow,
+        bottomColCount: appState.desas.length + 3
       };
-    }
 
-    function applyExcelCellStyle(ws, rIdx, cIdx, styleObj, numFmt) {
-      if (typeof XLSX === 'undefined') return;
-      const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
-      if (!ws[ref]) ws[ref] = { t: 's', v: '' };
-      ws[ref].s = styleObj;
-      if (numFmt && typeof ws[ref].v === 'number') {
-        ws[ref].z = numFmt;
-      }
+      return { kasRows, irRows, sdqRows, sdqMeta };
     }
 
     function exportToExcelTemplate() {
@@ -4560,6 +5624,14 @@ sikeuda-jepara/
       return false;
     }
 
+    function normalizeImportedUraianType(candidateJenis) {
+      const up = String(candidateJenis || '').trim().toUpperCase();
+      if (!up) return null;
+      if (up === 'ANGSURAN DAERAH') return 'AGSURAN DAERAH';
+      const found = URAIAN_PEMASUKAN_TYPES.find(t => t.value.toUpperCase() === up);
+      return found ? found.value : null;
+    }
+
     function parseKasSheetRows(rows, fallbackYear, fileName) {
       let headerIdx = -1;
       let colTgl = 1;
@@ -4601,8 +5673,7 @@ sikeuda-jepara/
 
         const masukVal = parseExcelNumericCell(row[colMasuk]);
         const keluarVal = parseExcelNumericCell(row[colKeluar]);
-        const rawTgl = String(row[colTgl] || '').trim();
-        const tgl = /^\d{4}-\d{1,2}-\d{1,2}$/.test(rawTgl) ? rawTgl : `${fallbackYear}-01-01`;
+        const tgl = normalizeExcelDate(row[colTgl], fallbackYear);
         const ket = String(row[colKet] || '').trim();
 
         if (uraianUp.includes('SALDO AWAL')) {
@@ -4616,9 +5687,8 @@ sikeuda-jepara/
           let sumber = uraianRaw;
           const bracketMatch = uraianRaw.match(/^\[([^\]]+)\]\s*(.*)$/);
           if (bracketMatch) {
-            const candidateJenis = bracketMatch[1].trim();
-            const foundType = URAIAN_PEMASUKAN_TYPES.find(t => t.value.toUpperCase() === candidateJenis.toUpperCase());
-            if (foundType) jenis = foundType.value;
+            const normalizedType = normalizeImportedUraianType(bracketMatch[1]);
+            if (normalizedType) jenis = normalizedType;
             sumber = bracketMatch[2].trim() || uraianRaw;
           }
 
@@ -4927,22 +5997,9 @@ sikeuda-jepara/
             return;
           }
 
-          let targetYear = getActiveYear();
-          for (let s = 0; s < sheetNames.length; s++) {
-            const previewRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetNames[s]], { header: 1, defval: '' });
-            for (let r = 0; r < Math.min(4, previewRows.length); r++) {
-              const mYr = previewRows[r].join(' ').match(/\b(20\d{2})\b/);
-              if (mYr) {
-                targetYear = mYr[1];
-                break;
-              }
-            }
-          }
-
-          const monthSelEl = document.getElementById('filter-sdq-month');
-          const defaultMonthIdx = monthSelEl && monthSelEl.value !== 'ALL'
-            ? Number(monthSelEl.value)
-            : new Date().getMonth();
+          const realNow = new Date();
+          const targetYear = String(realNow.getFullYear());
+          const defaultMonthIdx = realNow.getMonth();
 
           let kasResult = null;
           let irResult = null;
@@ -5020,10 +6077,13 @@ sikeuda-jepara/
               return mIdx !== sdqResult.targetMonthIdx;
             });
             nextPemasukan.push(...sdqResult.txs);
+          }
 
-            appState.settings.syncedSdqMonth = String(sdqResult.targetMonthIdx);
-            const monthSel = document.getElementById('filter-sdq-month');
-            if (monthSel) monthSel.value = String(sdqResult.targetMonthIdx);
+          const syncedMonthStr = String(sdqResult ? sdqResult.targetMonthIdx : defaultMonthIdx);
+          const monthSel = document.getElementById('filter-sdq-month');
+          if (monthSel) {
+            monthSel.setAttribute('data-sdq-initialized', 'true');
+            monthSel.value = syncedMonthStr;
           }
 
           yd.pemasukan = nextPemasukan;
@@ -5032,7 +6092,6 @@ sikeuda-jepara/
           if (targetYear !== getActiveYear()) {
             appState.activeYear = targetYear;
           }
-          appState.settings.syncedActiveYear = targetYear;
 
           activePemasukanTypeTab = 'ALL';
           saveLocalStateOnly();
@@ -5043,9 +6102,9 @@ sikeuda-jepara/
           const updatedParts = [];
           if (kasResult) updatedParts.push(`${nextPemasukan.length} Pemasukan & ${nextPengeluaran.length} Pengeluaran`);
           if (irResult) updatedParts.push('Rekap IR Kelompok');
-          if (sdqResult) updatedParts.push(`Sodaqoh Desa (${MONTHS_FULL[sdqResult.targetMonthIdx]})`);
+          if (sdqResult) updatedParts.push(`Sodaqoh Desa (${MONTHS_FULL[sdqResult.targetMonthIdx]} ${targetYear})`);
 
-          showToast(`Impor berhasil! Otomatis memperbarui ${updatedParts.join(', ')}.`, 'success');
+          showToast(`Impor berhasil (${MONTHS_FULL[Number(syncedMonthStr)]} ${targetYear})! Otomatis memperbarui ${updatedParts.join(', ')}.`, 'success');
 
           if (supabaseClient) {
             cloudWriteDepth++;
@@ -5080,12 +6139,14 @@ sikeuda-jepara/
                 cloudDbErrorMsg = '';
                 updateRealtimeIndicatorsUI();
                 await broadcastSyncSignal(
-                  `Impor Excel Tahun ${targetYear}`,
+                  `Impor Excel (${MONTHS_FULL[Number(syncedMonthStr)]} ${targetYear})`,
                   targetYear,
-                  sdqResult ? String(sdqResult.targetMonthIdx) : null
+                  syncedMonthStr
                 );
-                showToast(`Data tahun ${targetYear} tersinkron ke seluruh pengguna!`, 'success');
+                showToast(`Data ${MONTHS_FULL[Number(syncedMonthStr)]} ${targetYear} tersinkron ke seluruh pengguna!`, 'success');
               }
+            } catch (netErr) {
+              showToast('Data Excel tersimpan lokal (koneksi server sedang terputus).', 'info');
             } finally {
               cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
@@ -5176,6 +6237,8 @@ sikeuda-jepara/
               await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', y);
               await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', y);
               await broadcastSyncSignal(`Data tahun ${y} dikosongkan`, y);
+            } catch (netErr) {
+              showToast('Data tahun ini dikosongkan secara lokal.', 'info');
             } finally {
               cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
@@ -5193,6 +6256,7 @@ sikeuda-jepara/
       renderPengeluaranTable();
       renderIrMatrix();
       renderSodaqohMatrix();
+      renderAmilView();
       renderMasterView();
       renderUsersManagementView();
       updateRealtimeIndicatorsUI();
