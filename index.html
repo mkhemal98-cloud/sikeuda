@@ -297,6 +297,9 @@
             <div id="header-realtime-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800" title="Sinkronisasi Real-Time Multi-Perangkat">
               <span id="header-realtime-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span id="header-realtime-text">Realtime • 1 Perangkat</span>
+              <button type="button" onclick="manualForceSyncNow()" class="ml-1 p-0.5 rounded-md hover:bg-emerald-200/70 text-emerald-700 transition" title="Segarkan & Sinkronkan Data Sekarang">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              </button>
             </div>
 
             <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
@@ -1391,7 +1394,10 @@ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
--- 6. Kebijakan RLS untuk akses aplikasi SiKeuDa
+-- 6. Izin Akses Role & Kebijakan RLS untuk aplikasi SiKeuDa
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.sikeuda_config, public.sikeuda_pemasukan, public.sikeuda_pengeluaran TO anon, authenticated;
+
 ALTER TABLE public.sikeuda_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sikeuda_pemasukan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sikeuda_pengeluaran ENABLE ROW LEVEL SECURITY;
@@ -1419,6 +1425,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     let supabaseClient = null;
     let realtimeChannel = null;
     let realtimeConnected = false;
+    let cloudDbReady = false;
+    let cloudDbErrorMsg = '';
+    let cloudWriteDepth = 0;
+    let realtimeRefreshTimer = null;
+    let realtimeToastMessage = '';
     let onlineDeviceCount = 1;
     let backgroundSyncTimer = null;
     const recentLocalMutations = new Map();
@@ -1755,13 +1766,31 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     }
 
     function updateRealtimeIndicatorsUI() {
+      const badgeEl = document.getElementById('header-realtime-badge');
       const dotEl = document.getElementById('header-realtime-dot');
       const textEl = document.getElementById('header-realtime-text');
       const mobBadge = document.getElementById('mobile-sync-badge');
       const adminPill = document.getElementById('admin-cloud-pill');
       const adminStatus = document.getElementById('admin-cloud-status-text');
 
-      if (supabaseClient && realtimeConnected) {
+      if (supabaseClient && cloudDbErrorMsg) {
+        if (badgeEl) badgeEl.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-800';
+        if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-rose-500';
+        if (textEl) textEl.textContent = 'Perlu Setup Tabel DB';
+        if (mobBadge) mobBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Tabel DB Belum Siap`;
+        if (adminPill) {
+          adminPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+          adminPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>Tabel Database Belum Siap`;
+        }
+        if (adminStatus) {
+          adminStatus.textContent = `Error Supabase: ${cloudDbErrorMsg} — Klik "Skrip SQL Tabel" lalu jalankan di SQL Editor Supabase.`;
+        }
+        return;
+      }
+
+      if (badgeEl) badgeEl.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800';
+
+      if (supabaseClient && realtimeConnected && cloudDbReady) {
         if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         if (textEl) textEl.textContent = `Realtime • ${onlineDeviceCount} Perangkat`;
         if (mobBadge) mobBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Realtime (${onlineDeviceCount})`;
@@ -1791,11 +1820,45 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       }
     }
 
+    function scheduleRealtimeUiRefresh(toastMsg) {
+      if (toastMsg) realtimeToastMessage = toastMsg;
+      clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = setTimeout(() => {
+        if (currentUser) {
+          populateYearSelector();
+          populateDropdownsAndFilters();
+          refreshAllViews();
+          if (realtimeToastMessage) {
+            showToast(realtimeToastMessage, 'info');
+            realtimeToastMessage = '';
+          }
+        }
+      }, 350);
+    }
+
+    async function broadcastSyncSignal(reasonText, syncedYear) {
+      if (!supabaseClient || !realtimeChannel) return;
+      try {
+        await realtimeChannel.send({
+          type: 'broadcast',
+          event: 'sikeuda_sync',
+          payload: {
+            sender: DEVICE_CLIENT_ID,
+            by: currentUser ? currentUser.nama : 'Pengguna',
+            reason: reasonText || 'Data keuangan diperbarui',
+            year: syncedYear || getActiveYear(),
+            ts: Date.now()
+          }
+        });
+      } catch (e) {}
+    }
+
     function initSupabaseClient() {
       const { url, key } = getSupabaseCredentials();
       if (!url || !key || typeof window.supabase === 'undefined') {
         supabaseClient = null;
         realtimeConnected = false;
+        cloudDbReady = false;
         updateRealtimeIndicatorsUI();
         return;
       }
@@ -1821,7 +1884,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       realtimeChannel = supabaseClient
         .channel('sikeuda_jepara_realtime', {
-          config: { presence: { key: DEVICE_CLIENT_ID } }
+          config: {
+            presence: { key: DEVICE_CLIENT_ID },
+            broadcast: { self: false }
+          }
         })
         .on('presence', { event: 'sync' }, () => {
           try {
@@ -1831,8 +1897,19 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             updateRealtimeIndicatorsUI();
           } catch (e) {}
         })
+        .on('broadcast', { event: 'sikeuda_sync' }, async msg => {
+          const payload = msg?.payload || {};
+          if (payload.sender === DEVICE_CLIENT_ID) return;
+          if (payload.year) {
+            appState.activeYear = String(payload.year);
+          }
+          await pullAllFromSupabase(true);
+          if (currentUser) {
+            showToast(`${payload.reason || 'Data diperbarui'} oleh ${payload.by || 'Pengguna'}`, 'info');
+          }
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sikeuda_config' }, payload => {
-          if (isRecentLocalMutation('config_main')) return;
+          if (isRecentLocalMutation('config_main') || cloudWriteDepth > 0) return;
           if (payload && payload.new) {
             applyRemoteConfigRow(payload.new, true);
           }
@@ -1871,7 +1948,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         changed = true;
       }
       if (cfgRow.settings && typeof cfgRow.settings === 'object') {
+        const prevSyncYear = appState.settings.syncedActiveYear;
         Object.assign(appState.settings, cfgRow.settings);
+        if (cfgRow.settings.syncedActiveYear && cfgRow.settings.syncedActiveYear !== prevSyncYear) {
+          appState.activeYear = String(cfgRow.settings.syncedActiveYear);
+        }
         changed = true;
       }
       if (cfgRow.year_saldo_awal && typeof cfgRow.year_saldo_awal === 'object') {
@@ -1903,16 +1984,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
           } catch (e) {}
           applyRolePermissionsUI();
-          populateYearSelector();
-          populateDropdownsAndFilters();
-          refreshAllViews();
-          if (notifyUser) showToast('Pengaturan & wilayah diperbarui secara real-time', 'info');
+          scheduleRealtimeUiRefresh(notifyUser ? 'Pengaturan & data diperbarui secara real-time' : '');
         }
       }
     }
 
     function handleRealtimePemasukanEvent(payload) {
-      if (!payload) return;
+      if (!payload || cloudWriteDepth > 0) return;
       const evType = payload.eventType;
       const row = evType === 'DELETE' ? payload.old : payload.new;
       if (!row || !row.id) return;
@@ -1941,14 +2019,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
       saveLocalStateOnly();
       if (currentUser) {
-        populateYearSelector();
-        refreshAllViews();
-        showToast('Data pemasukan diperbarui secara real-time', 'info');
+        scheduleRealtimeUiRefresh('Data pemasukan diperbarui secara real-time');
       }
     }
 
     function handleRealtimePengeluaranEvent(payload) {
-      if (!payload) return;
+      if (!payload || cloudWriteDepth > 0) return;
       const evType = payload.eventType;
       const row = evType === 'DELETE' ? payload.old : payload.new;
       if (!row || !row.id) return;
@@ -1977,14 +2053,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
       saveLocalStateOnly();
       if (currentUser) {
-        populateYearSelector();
-        refreshAllViews();
-        showToast('Data pengeluaran diperbarui secara real-time', 'info');
+        scheduleRealtimeUiRefresh('Data pengeluaran diperbarui secara real-time');
       }
     }
 
     async function syncConfigToSupabase() {
       if (!supabaseClient) return { ok: false };
+      cloudWriteDepth++;
       try {
         markLocalMutation('config_main');
         const yearSaldoAwal = {};
@@ -2004,30 +2079,57 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }, { onConflict: 'id' });
 
         if (error) {
+          cloudDbReady = false;
+          cloudDbErrorMsg = error.message;
+          updateRealtimeIndicatorsUI();
           console.warn('Gagal sync config ke Supabase:', error.message);
           return { ok: false, error };
         }
+        cloudDbReady = true;
+        cloudDbErrorMsg = '';
         appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
         saveLocalStateOnly();
         updateRealtimeIndicatorsUI();
         return { ok: true };
       } catch (e) {
         return { ok: false, error: e };
+      } finally {
+        cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
       }
     }
 
+    function hasAnyLocalTransactions() {
+      return Object.values(appState.years || {}).some(
+        yd => (yd.pemasukan && yd.pemasukan.length > 0) || (yd.pengeluaran && yd.pengeluaran.length > 0) || (Number(yd.saldoAwal) || 0) > 0
+      );
+    }
+
     async function pullAllFromSupabase(silent = true) {
-      if (!supabaseClient) return false;
+      if (!supabaseClient || cloudWriteDepth > 0) return false;
       try {
         const [cfgRes, inRes, outRes] = await Promise.all([
           supabaseClient.from('sikeuda_config').select('*').eq('id', 'main').maybeSingle(),
-          supabaseClient.from('sikeuda_pemasukan').select('*'),
-          supabaseClient.from('sikeuda_pengeluaran').select('*')
+          supabaseClient.from('sikeuda_pemasukan').select('*').limit(10000),
+          supabaseClient.from('sikeuda_pengeluaran').select('*').limit(10000)
         ]);
 
-        if (cfgRes.error && inRes.error && outRes.error) {
-          if (!silent) showToast('Gagal terhubung ke tabel Supabase. Pastikan skrip SQL sudah dijalankan.', 'error');
+        const firstErr = cfgRes.error || inRes.error || outRes.error;
+        if (firstErr) {
+          cloudDbReady = false;
+          cloudDbErrorMsg = firstErr.message || 'Gagal mengakses tabel Supabase';
+          updateRealtimeIndicatorsUI();
+          if (!silent) showToast('Gagal terhubung ke tabel Supabase: ' + cloudDbErrorMsg, 'error');
           return false;
+        }
+
+        cloudDbReady = true;
+        cloudDbErrorMsg = '';
+
+        // Jika server benar-benar baru/kosong (!cfgRes.data & 0 transaksi) namun perangkat lokal Admin/Petugas sudah punya data, unggah ke server agar tidak terhapus
+        const serverHasNoData = !cfgRes.data && inRes.data.length === 0 && outRes.data.length === 0;
+        if (serverHasNoData && canModifyData() && hasAnyLocalTransactions()) {
+          await pushAllLocalToSupabase(true);
+          return true;
         }
 
         const yearSaldoMap = {};
@@ -2039,7 +2141,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             appState.users = cfgRes.data.users;
           }
           if (cfgRes.data.settings && typeof cfgRes.data.settings === 'object') {
+            const prevSyncedYr = appState.settings.syncedActiveYear;
             Object.assign(appState.settings, cfgRes.data.settings);
+            if (cfgRes.data.settings.syncedActiveYear && cfgRes.data.settings.syncedActiveYear !== prevSyncedYr) {
+              appState.activeYear = String(cfgRes.data.settings.syncedActiveYear);
+            }
           }
           if (cfgRes.data.year_saldo_awal && typeof cfgRes.data.year_saldo_awal === 'object') {
             Object.assign(yearSaldoMap, cfgRes.data.year_saldo_awal);
@@ -2048,39 +2154,39 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           await syncConfigToSupabase();
         }
 
-        if (!inRes.error && Array.isArray(inRes.data) && !outRes.error && Array.isArray(outRes.data)) {
-          const rebuiltYears = {};
-          const ensureYr = yr => {
-            const k = String(yr || CURRENT_REAL_YEAR);
-            if (!rebuiltYears[k]) {
-              rebuiltYears[k] = {
-                saldoAwal: Number(yearSaldoMap[k] ?? appState.years[k]?.saldoAwal ?? 0) || 0,
-                pemasukan: [],
-                pengeluaran: []
-              };
-            }
-            return rebuiltYears[k];
-          };
+        if (cloudWriteDepth > 0) return false;
 
-          ensureYr(CURRENT_REAL_YEAR);
-          ensureYr(CURRENT_REAL_YEAR + 1);
-          Object.keys(appState.years || {}).forEach(yr => ensureYr(yr));
-          Object.keys(yearSaldoMap).forEach(yr => ensureYr(yr));
+        const rebuiltYears = {};
+        const ensureYr = yr => {
+          const k = String(yr || CURRENT_REAL_YEAR);
+          if (!rebuiltYears[k]) {
+            rebuiltYears[k] = {
+              saldoAwal: Number(yearSaldoMap[k] ?? appState.years[k]?.saldoAwal ?? 0) || 0,
+              pemasukan: [],
+              pengeluaran: []
+            };
+          }
+          return rebuiltYears[k];
+        };
 
-          inRes.data.forEach(row => {
-            const mapped = mapRowToPemasukan(row);
-            const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
-            ensureYr(yr).pemasukan.push(mapped);
-          });
+        ensureYr(CURRENT_REAL_YEAR);
+        ensureYr(CURRENT_REAL_YEAR + 1);
+        Object.keys(appState.years || {}).forEach(yr => ensureYr(yr));
+        Object.keys(yearSaldoMap).forEach(yr => ensureYr(yr));
 
-          outRes.data.forEach(row => {
-            const mapped = mapRowToPengeluaran(row);
-            const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
-            ensureYr(yr).pengeluaran.push(mapped);
-          });
+        inRes.data.forEach(row => {
+          const mapped = mapRowToPemasukan(row);
+          const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
+          ensureYr(yr).pemasukan.push(mapped);
+        });
 
-          appState.years = rebuiltYears;
-        }
+        outRes.data.forEach(row => {
+          const mapped = mapRowToPengeluaran(row);
+          const yr = String(row.tahun || mapped.tanggal.slice(0, 4) || CURRENT_REAL_YEAR);
+          ensureYr(yr).pengeluaran.push(mapped);
+        });
+
+        appState.years = rebuiltYears;
 
         appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
         saveLocalStateOnly();
@@ -2100,54 +2206,71 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       }
     }
 
-    async function pushAllLocalToSupabase() {
-      if (!isAdminRole()) {
-        showToast('Hanya Admin yang dapat mengunggah data penuh ke server.', 'error');
+    async function upsertRowsInChunks(tableName, rows, chunkSize = 200) {
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const chunk = rows.slice(i, i + chunkSize);
+        const { error } = await supabaseClient.from(tableName).upsert(chunk, { onConflict: 'id' });
+        if (error) return { error };
+      }
+      return { error: null };
+    }
+
+    async function pushAllLocalToSupabase(silent = false) {
+      if (!canModifyData()) {
+        if (!silent) showToast('Hanya Admin atau Petugas yang dapat mengunggah data ke server.', 'error');
         return;
       }
       if (!supabaseClient) {
-        showToast('Koneksi Supabase belum aktif.', 'error');
+        if (!silent) showToast('Koneksi Supabase belum aktif.', 'error');
         return;
       }
 
-      showToast('Mengunggah seluruh data ke Supabase...', 'info');
-      const cfgOk = await syncConfigToSupabase();
-      if (!cfgOk.ok) {
-        showToast('Gagal mengunggah konfigurasi: ' + (cfgOk.error?.message || 'Periksa tabel SQL'), 'error');
-        return;
-      }
-
-      const allInRows = [];
-      const allOutRows = [];
-      Object.keys(appState.years || {}).forEach(yr => {
-        const yd = appState.years[yr];
-        (yd.pemasukan || []).forEach(p => {
-          markLocalMutation(`in_${p.id}`);
-          allInRows.push(mapPemasukanToRow(p));
-        });
-        (yd.pengeluaran || []).forEach(o => {
-          markLocalMutation(`out_${o.id}`);
-          allOutRows.push(mapPengeluaranToRow(o));
-        });
-      });
-
-      if (allInRows.length > 0) {
-        const { error } = await supabaseClient.from('sikeuda_pemasukan').upsert(allInRows, { onConflict: 'id' });
-        if (error) {
-          showToast('Gagal mengunggah pemasukan: ' + error.message, 'error');
+      cloudWriteDepth++;
+      try {
+        if (!silent) showToast('Mengunggah seluruh data ke Supabase...', 'info');
+        const cfgOk = await syncConfigToSupabase();
+        if (!cfgOk.ok) {
+          if (!silent) showToast('Gagal mengunggah konfigurasi: ' + (cfgOk.error?.message || 'Periksa tabel SQL'), 'error');
           return;
         }
-      }
 
-      if (allOutRows.length > 0) {
-        const { error } = await supabaseClient.from('sikeuda_pengeluaran').upsert(allOutRows, { onConflict: 'id' });
-        if (error) {
-          showToast('Gagal mengunggah pengeluaran: ' + error.message, 'error');
-          return;
+        const allInRows = [];
+        const allOutRows = [];
+        Object.keys(appState.years || {}).forEach(yr => {
+          const yd = appState.years[yr];
+          (yd.pemasukan || []).forEach(p => {
+            markLocalMutation(`in_${p.id}`);
+            allInRows.push(mapPemasukanToRow(p));
+          });
+          (yd.pengeluaran || []).forEach(o => {
+            markLocalMutation(`out_${o.id}`);
+            allOutRows.push(mapPengeluaranToRow(o));
+          });
+        });
+
+        if (allInRows.length > 0) {
+          const { error } = await upsertRowsInChunks('sikeuda_pemasukan', allInRows);
+          if (error) {
+            if (!silent) showToast('Gagal mengunggah pemasukan: ' + error.message, 'error');
+            return;
+          }
         }
-      }
 
-      showToast(`Berhasil mengunggah ${allInRows.length} pemasukan & ${allOutRows.length} pengeluaran ke server!`, 'success');
+        if (allOutRows.length > 0) {
+          const { error } = await upsertRowsInChunks('sikeuda_pengeluaran', allOutRows);
+          if (error) {
+            if (!silent) showToast('Gagal mengunggah pengeluaran: ' + error.message, 'error');
+            return;
+          }
+        }
+
+        await broadcastSyncSignal('Data keuangan diunggah ke server', getActiveYear());
+        if (!silent) {
+          showToast(`Berhasil mengunggah ${allInRows.length} pemasukan & ${allOutRows.length} pengeluaran ke server!`, 'success');
+        }
+      } finally {
+        cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
+      }
     }
 
     function manualForceSyncNow() {
@@ -2201,11 +2324,24 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     function startBackgroundSyncLoop() {
       clearInterval(backgroundSyncTimer);
       backgroundSyncTimer = setInterval(() => {
-        if (supabaseClient && !document.hidden) {
+        if (supabaseClient && !document.hidden && cloudWriteDepth === 0) {
           pullAllFromSupabase(true);
         }
-      }, 15000);
+      }, 8000);
     }
+
+    window.addEventListener('storage', ev => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          appState = mergeParsedState(JSON.parse(ev.newValue));
+          if (currentUser) {
+            populateYearSelector();
+            populateDropdownsAndFilters();
+            refreshAllViews();
+          }
+        } catch (e) {}
+      }
+    });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && supabaseClient) {
@@ -3084,12 +3220,25 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       showToast(`Pemasukan ${uraianJenis} (${formatRupiah(nominal)}) tersimpan!`, 'success');
 
       if (supabaseClient) {
-        markLocalMutation(`in_${newTx.id}`);
-        const { error } = await supabaseClient
-          .from('sikeuda_pemasukan')
-          .upsert(mapPemasukanToRow(newTx), { onConflict: 'id' });
-        if (error) {
-          showToast('Peringatan sinkron server: ' + error.message, 'error');
+        cloudWriteDepth++;
+        try {
+          markLocalMutation(`in_${newTx.id}`);
+          const { error } = await supabaseClient
+            .from('sikeuda_pemasukan')
+            .upsert(mapPemasukanToRow(newTx), { onConflict: 'id' });
+          if (error) {
+            cloudDbReady = false;
+            cloudDbErrorMsg = error.message;
+            updateRealtimeIndicatorsUI();
+            showToast('Peringatan sinkron server: ' + error.message, 'error');
+          } else {
+            cloudDbReady = true;
+            cloudDbErrorMsg = '';
+            updateRealtimeIndicatorsUI();
+            await broadcastSyncSignal(`Pemasukan ${uraianJenis} dicatat`, txYear);
+          }
+        } finally {
+          cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
         }
       }
     }
@@ -3110,13 +3259,20 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           showToast('Transaksi pemasukan dihapus', 'info');
 
           if (supabaseClient) {
-            markLocalMutation(`in_${id}`);
-            const { error } = await supabaseClient
-              .from('sikeuda_pemasukan')
-              .delete()
-              .eq('id', id);
-            if (error) {
-              showToast('Peringatan hapus di server: ' + error.message, 'error');
+            cloudWriteDepth++;
+            try {
+              markLocalMutation(`in_${id}`);
+              const { error } = await supabaseClient
+                .from('sikeuda_pemasukan')
+                .delete()
+                .eq('id', id);
+              if (error) {
+                showToast('Peringatan hapus di server: ' + error.message, 'error');
+              } else {
+                await broadcastSyncSignal('Transaksi pemasukan dihapus', getActiveYear());
+              }
+            } finally {
+              cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
           }
         }
@@ -3296,12 +3452,25 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       showToast(`Pengeluaran ${formatRupiah(nominal)} berhasil dicatat`, 'success');
 
       if (supabaseClient) {
-        markLocalMutation(`out_${newOut.id}`);
-        const { error } = await supabaseClient
-          .from('sikeuda_pengeluaran')
-          .upsert(mapPengeluaranToRow(newOut), { onConflict: 'id' });
-        if (error) {
-          showToast('Peringatan sinkron server: ' + error.message, 'error');
+        cloudWriteDepth++;
+        try {
+          markLocalMutation(`out_${newOut.id}`);
+          const { error } = await supabaseClient
+            .from('sikeuda_pengeluaran')
+            .upsert(mapPengeluaranToRow(newOut), { onConflict: 'id' });
+          if (error) {
+            cloudDbReady = false;
+            cloudDbErrorMsg = error.message;
+            updateRealtimeIndicatorsUI();
+            showToast('Peringatan sinkron server: ' + error.message, 'error');
+          } else {
+            cloudDbReady = true;
+            cloudDbErrorMsg = '';
+            updateRealtimeIndicatorsUI();
+            await broadcastSyncSignal('Pengeluaran kas dicatat', txYear);
+          }
+        } finally {
+          cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
         }
       }
     }
@@ -3322,13 +3491,20 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           showToast('Transaksi pengeluaran dihapus', 'info');
 
           if (supabaseClient) {
-            markLocalMutation(`out_${id}`);
-            const { error } = await supabaseClient
-              .from('sikeuda_pengeluaran')
-              .delete()
-              .eq('id', id);
-            if (error) {
-              showToast('Peringatan hapus di server: ' + error.message, 'error');
+            cloudWriteDepth++;
+            try {
+              markLocalMutation(`out_${id}`);
+              const { error } = await supabaseClient
+                .from('sikeuda_pengeluaran')
+                .delete()
+                .eq('id', id);
+              if (error) {
+                showToast('Peringatan hapus di server: ' + error.message, 'error');
+              } else {
+                await broadcastSyncSignal('Transaksi pengeluaran dihapus', getActiveYear());
+              }
+            } finally {
+              cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
           }
         }
@@ -4664,6 +4840,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             appState.activeYear = targetYear;
             populateYearSelector();
           }
+          appState.settings.syncedActiveYear = targetYear;
 
           activePemasukanTypeTab = 'ALL';
           saveLocalStateOnly();
@@ -4677,24 +4854,41 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           showToast(`Impor berhasil! Otomatis memperbarui ${updatedParts.join(', ')}.`, 'success');
 
           if (supabaseClient) {
-            oldInIds.forEach(id => markLocalMutation(`in_${id}`));
-            oldOutIds.forEach(id => markLocalMutation(`out_${id}`));
-            nextPemasukan.forEach(tx => markLocalMutation(`in_${tx.id}`));
-            nextPengeluaran.forEach(tx => markLocalMutation(`out_${tx.id}`));
+            cloudWriteDepth++;
+            try {
+              oldInIds.forEach(id => markLocalMutation(`in_${id}`));
+              oldOutIds.forEach(id => markLocalMutation(`out_${id}`));
+              nextPemasukan.forEach(tx => markLocalMutation(`in_${tx.id}`));
+              nextPengeluaran.forEach(tx => markLocalMutation(`out_${tx.id}`));
 
-            await syncConfigToSupabase();
-            const delInRes = await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', targetYear);
-            const delOutRes = await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', targetYear);
-            if (delInRes.error) showToast('Peringatan hapus pemasukan lama: ' + delInRes.error.message, 'error');
-            if (delOutRes.error) showToast('Peringatan hapus pengeluaran lama: ' + delOutRes.error.message, 'error');
+              const cfgRes = await syncConfigToSupabase();
+              const delInRes = await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', targetYear);
+              const delOutRes = await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', targetYear);
+              if (delInRes.error) showToast('Peringatan hapus pemasukan lama: ' + delInRes.error.message, 'error');
+              if (delOutRes.error) showToast('Peringatan hapus pengeluaran lama: ' + delOutRes.error.message, 'error');
 
-            if (nextPemasukan.length > 0) {
-              const upInRes = await supabaseClient.from('sikeuda_pemasukan').upsert(nextPemasukan.map(mapPemasukanToRow), { onConflict: 'id' });
-              if (upInRes.error) showToast('Peringatan unggah pemasukan: ' + upInRes.error.message, 'error');
-            }
-            if (nextPengeluaran.length > 0) {
-              const upOutRes = await supabaseClient.from('sikeuda_pengeluaran').upsert(nextPengeluaran.map(mapPengeluaranToRow), { onConflict: 'id' });
-              if (upOutRes.error) showToast('Peringatan unggah pengeluaran: ' + upOutRes.error.message, 'error');
+              let upInErr = null;
+              let upOutErr = null;
+              if (nextPemasukan.length > 0) {
+                const upInRes = await upsertRowsInChunks('sikeuda_pemasukan', nextPemasukan.map(mapPemasukanToRow));
+                upInErr = upInRes.error;
+                if (upInErr) showToast('Peringatan unggah pemasukan: ' + upInErr.message, 'error');
+              }
+              if (nextPengeluaran.length > 0) {
+                const upOutRes = await upsertRowsInChunks('sikeuda_pengeluaran', nextPengeluaran.map(mapPengeluaranToRow));
+                upOutErr = upOutRes.error;
+                if (upOutErr) showToast('Peringatan unggah pengeluaran: ' + upOutErr.message, 'error');
+              }
+
+              if (cfgRes.ok && !delInRes.error && !delOutRes.error && !upInErr && !upOutErr) {
+                cloudDbReady = true;
+                cloudDbErrorMsg = '';
+                updateRealtimeIndicatorsUI();
+                await broadcastSyncSignal(`Impor Excel Tahun ${targetYear}`, targetYear);
+                showToast(`Data tahun ${targetYear} tersinkron ke seluruh pengguna!`, 'success');
+              }
+            } finally {
+              cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
             }
           }
         } catch (err) {
@@ -4777,9 +4971,15 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           showToast(`Data tahun ${y} berhasil dikosongkan`, 'info');
 
           if (supabaseClient) {
-            await syncConfigToSupabase();
-            await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', y);
-            await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', y);
+            cloudWriteDepth++;
+            try {
+              await syncConfigToSupabase();
+              await supabaseClient.from('sikeuda_pemasukan').delete().eq('tahun', y);
+              await supabaseClient.from('sikeuda_pengeluaran').delete().eq('tahun', y);
+              await broadcastSyncSignal(`Data tahun ${y} dikosongkan`, y);
+            } finally {
+              cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
+            }
           }
         }
       );
