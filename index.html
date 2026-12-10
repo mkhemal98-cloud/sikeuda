@@ -1818,6 +1818,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     let lastRealtimeToastMs = 0;
     let cloudWriteDepth = 0;
     let pendingConfirmCallback = null;
+    let activeOpenSelectEl = null;
 
     function isCloudWriting() {
       return cloudWriteDepth > 0;
@@ -1841,6 +1842,99 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
     function canModifyData() {
       return Boolean(currentUser && (currentUser.role === 'admin' || currentUser.role === 'petugas'));
+    }
+
+    // =========================================================================
+    // PROTEKSI DROPDOWN (<SELECT>) AGAR TIDAK BERKEDIP DI HP / TABLET
+    // =========================================================================
+    function setupSelectInteractionGuards() {
+      document.addEventListener('pointerdown', e => {
+        const sel = e.target && e.target.closest ? e.target.closest('select') : null;
+        if (sel) {
+          activeOpenSelectEl = sel;
+          sel.dataset.userInteracting = '1';
+        }
+      }, true);
+
+      document.addEventListener('focusin', e => {
+        if (e.target && e.target.tagName === 'SELECT') {
+          activeOpenSelectEl = e.target;
+          e.target.dataset.userInteracting = '1';
+        }
+      }, true);
+
+      const clearSelectLock = e => {
+        if (e.target && e.target.tagName === 'SELECT') {
+          delete e.target.dataset.userInteracting;
+          if (activeOpenSelectEl === e.target) activeOpenSelectEl = null;
+          if (e.target.dataset.pendingHtml) {
+            const pendingHtml = e.target.dataset.pendingHtml;
+            const pendingVal = e.target.dataset.pendingVal;
+            delete e.target.dataset.pendingHtml;
+            delete e.target.dataset.pendingVal;
+            safeUpdateSelectHTML(e.target, pendingHtml, pendingVal);
+          }
+        }
+      };
+
+      document.addEventListener('change', clearSelectLock, true);
+      document.addEventListener('focusout', clearSelectLock, true);
+    }
+
+    function isSelectLockedByUser(selectEl) {
+      if (!selectEl) return false;
+      return (
+        document.activeElement === selectEl ||
+        activeOpenSelectEl === selectEl ||
+        selectEl.dataset.userInteracting === '1'
+      );
+    }
+
+    function safeUpdateSelectHTML(selectEl, newHtml, preferredValue) {
+      if (!selectEl) return;
+      const currentVal = preferredValue !== undefined ? preferredValue : selectEl.value;
+
+      // Jika isi opsi tidak berubah sama sekali, jangan sentuh DOM <select>
+      if (selectEl.dataset.renderedHtml === newHtml) {
+        if (currentVal && selectEl.value !== currentVal && !isSelectLockedByUser(selectEl)) {
+          if (Array.from(selectEl.options).some(o => o.value === currentVal)) {
+            selectEl.value = currentVal;
+          }
+        }
+        return;
+      }
+
+      // Jika user sedang membuka/menyentuh dropdown di HP/Tablet, tunda pembaruan DOM sampai selesai memilih
+      if (isSelectLockedByUser(selectEl)) {
+        selectEl.dataset.pendingHtml = newHtml;
+        if (currentVal !== undefined) selectEl.dataset.pendingVal = currentVal;
+        return;
+      }
+
+      selectEl.innerHTML = newHtml;
+      selectEl.dataset.renderedHtml = newHtml;
+
+      if (currentVal && Array.from(selectEl.options).some(o => o.value === currentVal)) {
+        selectEl.value = currentVal;
+      }
+    }
+
+    function computeStateSyncFingerprint() {
+      if (!appState) return '';
+      const desasSig = JSON.stringify(appState.desas || []);
+      const usersSig = JSON.stringify((appState.users || []).map(u => [u.id, u.nama, u.username, u.role]));
+      const settingsSig = JSON.stringify({
+        ketua: appState.settings?.ketua || '',
+        bendahara: appState.settings?.bendahara || '',
+        sekretaris: appState.settings?.sekretaris || ''
+      });
+      const yearsSig = Object.keys(appState.years || {}).sort().map(yr => {
+        const yd = appState.years[yr] || {};
+        const inSum = (yd.pemasukan || []).reduce((a, b) => a + (Number(b.nominal) || 0), 0);
+        const outSum = (yd.pengeluaran || []).reduce((a, b) => a + (Number(b.nominal) || 0), 0);
+        return `${yr}:${yd.saldoAwal || 0}:${(yd.pemasukan || []).length}:${inSum}:${(yd.pengeluaran || []).length}:${outSum}:${(yd.amilMuzakki || []).length}:${(yd.amilMustahiq || []).length}`;
+      }).join('|');
+      return `${desasSig}#${usersSig}#${settingsSig}#${yearsSig}`;
     }
 
     // =========================================================================
@@ -2487,6 +2581,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (isCloudWriting()) return false;
 
       try {
+        const prevFingerprint = computeStateSyncFingerprint();
+
         const [cfgRes, inRes, outRes] = await Promise.all([
           supabaseClient.from('sikeuda_config').select('*').eq('id', 'main').maybeSingle(),
           fetchAllRowsPaginated('sikeuda_pemasukan'),
@@ -2546,14 +2642,19 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           });
         }
 
+        const nextFingerprint = computeStateSyncFingerprint();
+        const hasDataChanged = prevFingerprint !== nextFingerprint;
+
         appState.settings.lastSyncAt = new Date().toLocaleTimeString('id-ID');
-        saveLocalStateOnly();
         updateRealtimeIndicatorsUI();
 
-        if (currentUser) {
-          populateYearSelector();
-          populateDropdownsAndFilters();
-          refreshAllViews();
+        if (hasDataChanged) {
+          saveLocalStateOnly();
+          if (currentUser) {
+            populateYearSelector();
+            populateDropdownsAndFilters();
+            refreshAllViews();
+          }
         }
         if (!silent) showToast('Data berhasil disinkronkan dari server Supabase!', 'success');
         return true;
@@ -2943,6 +3044,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const tbodyUsers = document.getElementById('tbody-users-list');
       if (tbodyUsers && isAdminRole()) {
+        if (tbodyUsers.contains(document.activeElement)) return;
         tbodyUsers.innerHTML = (appState.users || []).map((u, idx) => {
           const rMeta = ROLE_META[u.role] || ROLE_META.keimaman;
           const isSelf = u.id === currentUser.id;
@@ -3258,7 +3360,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     }
 
     // =========================================================================
-    // DROPDOWN & FILTER POPULATORS (MENJAGA PILIHAN AKTIF SAAT REALTIME SYNC)
+    // DROPDOWN & FILTER POPULATORS (ANTI-BERKEDIP DI HP & TABLET)
     // =========================================================================
     function populateYearSelector() {
       const sel = document.getElementById('year-selector');
@@ -3269,9 +3371,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         ...Object.keys(appState.years || {}).filter(y => Number(y) <= CURRENT_REAL_YEAR)
       ]);
       const sortedYears = Array.from(yearSet).sort();
-      sel.innerHTML = sortedYears
-        .map(yr => `<option value="${yr}" ${yr === getActiveYear() ? 'selected' : ''}>Tahun ${yr}</option>`)
+      const html = sortedYears
+        .map(yr => `<option value="${yr}">Tahun ${yr}</option>`)
         .join('');
+      safeUpdateSelectHTML(sel, html, getActiveYear());
     }
 
     function populateDropdownsAndFilters() {
@@ -3287,7 +3390,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       // Dropdown Sumber Pemasukan (termasuk Lain-lain)
       const inSumberSel = document.getElementById('in-sumber');
       if (inSumberSel) {
-        const prevVal = inSumberSel.value;
         let html = '';
         appState.desas.forEach(desa => {
           html += `<optgroup label="Desa ${escapeHtml(desa.nama)}">`;
@@ -3298,17 +3400,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           html += `</optgroup>`;
         });
         html += `<optgroup label="Sumber Lainnya"><option value="LAIN_LAIN">Lain-lain</option></optgroup>`;
-        inSumberSel.innerHTML = html;
-        if (prevVal && Array.from(inSumberSel.options).some(o => o.value === prevVal)) {
-          inSumberSel.value = prevVal;
-        }
+        safeUpdateSelectHTML(inSumberSel, html);
       }
 
       // Dropdown Wilayah untuk Amil (Muzakki & Mustahiq)
       ['muz-wilayah', 'mus-wilayah'].forEach(selId => {
         const selEl = document.getElementById(selId);
         if (!selEl) return;
-        const prevVal = selEl.value;
         let wHtml = '';
         appState.desas.forEach(desa => {
           wHtml += `<optgroup label="Desa ${escapeHtml(desa.nama)}">`;
@@ -3318,40 +3416,34 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           });
           wHtml += `</optgroup>`;
         });
-        selEl.innerHTML = wHtml;
-        if (prevVal && Array.from(selEl.options).some(o => o.value === prevVal)) {
-          selEl.value = prevVal;
-        }
+        safeUpdateSelectHTML(selEl, wHtml);
       });
 
       // Filter Desa & Kelompok pada Menu Amil
       const amilDesaSel = document.getElementById('filter-amil-desa');
       if (amilDesaSel) {
         const prevDesa = amilDesaSel.value || 'ALL';
-        amilDesaSel.innerHTML = `<option value="ALL">Semua Desa</option>` +
+        const dHtml = `<option value="ALL">Semua Desa</option>` +
           appState.desas.map(d => `<option value="${escapeHtml(d.id)}">Desa ${escapeHtml(d.nama)}</option>`).join('');
-        amilDesaSel.value = Array.from(amilDesaSel.options).some(o => o.value === prevDesa) ? prevDesa : 'ALL';
+        safeUpdateSelectHTML(amilDesaSel, dHtml, prevDesa);
         populateAmilKelompokFilter();
       }
 
       // Dropdown Jenis Uraian Pemasukan
       const inUraianSel = document.getElementById('in-uraian-jenis');
       if (inUraianSel) {
-        const prevUraian = inUraianSel.value;
         const groups = {};
         URAIAN_PEMASUKAN_TYPES.forEach(t => {
           if (!groups[t.group]) groups[t.group] = [];
           groups[t.group].push(t);
         });
-        inUraianSel.innerHTML = Object.keys(groups)
+        const uHtml = Object.keys(groups)
           .map(grp => `
             <optgroup label="${escapeHtml(grp)}">
               ${groups[grp].map(t => `<option value="${escapeHtml(t.value)}">${escapeHtml(t.label)}</option>`).join('')}
             </optgroup>
           `).join('');
-        if (prevUraian && Array.from(inUraianSel.options).some(o => o.value === prevUraian)) {
-          inUraianSel.value = prevUraian;
-        }
+        safeUpdateSelectHTML(inUraianSel, uHtml);
       }
 
       const monthOptions = `<option value="ALL">Semua Bulan (Jan – Des)</option>` +
@@ -3361,14 +3453,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const filterOutMonth = document.getElementById('filter-out-month');
       const filterSdqMonth = document.getElementById('filter-sdq-month');
       if (filterInMonth) {
-        const prevInM = filterInMonth.value || 'ALL';
-        filterInMonth.innerHTML = monthOptions;
-        filterInMonth.value = prevInM;
+        safeUpdateSelectHTML(filterInMonth, monthOptions, filterInMonth.value || 'ALL');
       }
       if (filterOutMonth) {
-        const prevOutM = filterOutMonth.value || 'ALL';
-        filterOutMonth.innerHTML = monthOptions;
-        filterOutMonth.value = prevOutM;
+        safeUpdateSelectHTML(filterOutMonth, monthOptions, filterOutMonth.value || 'ALL');
       }
       if (filterSdqMonth) {
         const yd = getActiveYearData();
@@ -3379,11 +3467,11 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             monthsWithData.add(getMonthIndexFromDateStr(item.tanggal));
           }
         });
-        filterSdqMonth.innerHTML = MONTHS_FULL.map((m, idx) => {
+        const sdqHtml = MONTHS_FULL.map((m, idx) => {
           const mark = monthsWithData.has(idx) ? ' ✓' : '';
           return `<option value="${idx}">${m}${mark}</option>`;
         }).join('') + `<option value="ALL">REKAP SETAHUN PENUH</option>`;
-        filterSdqMonth.value = selectedSdqMonth;
+        safeUpdateSelectHTML(filterSdqMonth, sdqHtml, selectedSdqMonth);
       }
 
       const filterInSumber = document.getElementById('filter-in-sumber');
@@ -3397,10 +3485,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           });
         });
         fHtml += `<option value="LAIN_LAIN">Lain-lain</option>`;
-        filterInSumber.innerHTML = fHtml;
-        if (Array.from(filterInSumber.options).some(o => o.value === prevSrc)) {
-          filterInSumber.value = prevSrc;
-        }
+        safeUpdateSelectHTML(filterInSumber, fHtml, prevSrc);
       }
     }
 
@@ -3418,8 +3503,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           html += `<option value="${escapeHtml(k.id)}">${escapeHtml(k.nama)} (Desa ${escapeHtml(d.nama)})</option>`;
         });
       });
-      amilKlpSel.innerHTML = html;
-      amilKlpSel.value = Array.from(amilKlpSel.options).some(o => o.value === prevKlp) ? prevKlp : 'ALL';
+      safeUpdateSelectHTML(amilKlpSel, html, prevKlp);
     }
 
     function onAmilFilterDesaChange() {
@@ -4113,7 +4197,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const y = getActiveYear();
       const monthSel = document.getElementById('filter-sdq-month');
       const monthVal = selectedSdqMonth || (monthSel ? monthSel.value : String(new Date().getMonth()));
-      if (monthSel && monthSel.value !== monthVal) {
+      if (monthSel && monthSel.value !== monthVal && !isSelectLockedByUser(monthSel)) {
         monthSel.value = monthVal;
       }
       const monthLabel = monthVal === 'ALL' ? 'TAHUNAN' : (MONTHS_FULL[Number(monthVal)] || 'JANUARI');
@@ -5166,6 +5250,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const container = document.getElementById('master-desa-list');
       if (!container) return;
+      if (container.contains(document.activeElement)) return;
 
       container.innerHTML = appState.desas.map(desa => {
         const klpsHtml = (desa.kelompoks || []).map((k, i) => `
@@ -5681,7 +5766,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
     function importUnifiedExcel(event) {
       if (!canModifyData()) {
-        showToast('Akses ditolak: Akun Keimaman (Viewer) hanya dapat melihat laporan.', 'error');
+        showToast('Akses ditolak: Akun Keimaman (Viewer) tidak dapat mengimpor data.', 'error');
         return;
       }
       const file = event.target.files[0];
@@ -6234,6 +6319,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     });
 
     function bootstrapApp() {
+      setupSelectInteractionGuards();
       appState = loadAppState();
       startLiveClock();
       initSupabaseClient();
