@@ -713,8 +713,12 @@
                   <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                   Otomatis dari Laporan Pemasukan
                 </span>
+                <span class="admin-petugas-only inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <i data-lucide="edit-3" class="w-3 h-3"></i>
+                  Klik kolom angka untuk edit langsung
+                </span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Terisi otomatis dari transaksi pemasukan berjenis <strong>IR</strong>, <strong>IR Pondok</strong>, maupun <strong>Impor .xlsx</strong></p>
+              <p class="text-xs text-slate-500 mt-0.5">Klik langsung pada kolom angka bulan untuk memperbaiki nominal, atau otomatis dari <strong>Pemasukan</strong> &amp; <strong>Impor .xlsx</strong></p>
             </div>
             <div class="admin-petugas-only flex items-center gap-2 flex-wrap">
               <button type="button" onclick="goToPemasukanWithType('IR')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
@@ -809,8 +813,12 @@
                     <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                     Otomatis dari Laporan Pemasukan
                   </span>
+                  <span class="admin-petugas-only inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <i data-lucide="edit-3" class="w-3 h-3"></i>
+                    Klik kolom angka untuk edit langsung
+                  </span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi setoran kelompok &amp; setoran tingkat desa sesuai bulan terpilih</p>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih bulan lalu klik kolom angka untuk mengedit langsung, atau otomatis dari <strong>Pemasukan</strong> &amp; <strong>Impor .xlsx</strong></p>
               </div>
               <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5">
                 <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-emerald-700"></i>
@@ -2288,7 +2296,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             applyRolePermissionsUI();
           }
 
-          if (hasAnyChange) {
+          if (hasAnyChange && !document.querySelector('[data-inline-editing="1"]')) {
             populateYearSelector();
             populateDropdownsAndFilters();
             refreshAllViews();
@@ -3749,6 +3757,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const tfootGrand = document.getElementById('tfoot-ir-grandtotal');
       if (!tbody || !tfoot) return;
 
+      const editable = canModifyData();
       const desaGrandMonthly = new Array(12).fill(0);
       let rowsHtml = '';
 
@@ -3770,7 +3779,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           const cellsHtml = vals.map((v, m) => {
             desaMonthly[m] += v;
             rowSum += v;
-            return `<td class="py-2 px-2.5 text-right tabular-nums ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`;
+            const editAttrs = editable
+              ? `onclick="startInlineEditIrCell(this, 'KLP', '${escapeHtml(desa.id)}', '${escapeHtml(klp.id)}', ${m}, ${v})" title="Klik untuk ubah IR ${escapeHtml(klp.nama)} (${MONTHS_SHORT[m]})"`
+              : '';
+            const editCls = editable
+              ? 'cursor-pointer hover:bg-emerald-50/90 hover:ring-1 hover:ring-inset hover:ring-emerald-400 transition'
+              : '';
+            return `<td ${editAttrs} class="py-2 px-2.5 text-right tabular-nums ${editCls} ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`;
           }).join('');
 
           rowsHtml += `
@@ -3819,7 +3834,15 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             <td class="py-2.5 px-3 sticky-col bg-white border-r border-amber-200 font-bold text-amber-950">
               <span class="text-amber-500 mr-1.5">1.</span>Pondok
             </td>
-            ${irPondokMonthly.map(v => `<td class="py-2.5 px-2.5 text-right tabular-nums ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`).join('')}
+            ${irPondokMonthly.map((v, m) => {
+              const editAttrs = editable
+                ? `onclick="startInlineEditIrCell(this, 'PONDOK', '', '', ${m}, ${v})" title="Klik untuk ubah IR Pondok (${MONTHS_SHORT[m]})"`
+                : '';
+              const editCls = editable
+                ? 'cursor-pointer hover:bg-amber-50 hover:ring-1 hover:ring-inset hover:ring-amber-400 transition'
+                : '';
+              return `<td ${editAttrs} class="py-2.5 px-2.5 text-right tabular-nums ${editCls} ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`;
+            }).join('')}
             <td class="py-2.5 px-3 text-right font-extrabold text-amber-900 bg-amber-50/70 tabular-nums">${formatNumber(pondokTotal)}</td>
           </tr>
         `;
@@ -3838,8 +3861,142 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       }
     }
 
+    function startInlineEditIrCell(tdEl, targetType, desaId, kelompokId, monthIdx, currentVal) {
+      if (!canModifyData() || !tdEl || tdEl.dataset.inlineEditing === '1') return;
+      tdEl.dataset.inlineEditing = '1';
+
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.step = 'any';
+      inp.value = Number(currentVal) > 0 ? String(currentVal) : '';
+      inp.placeholder = '0';
+      inp.className = 'w-full min-w-[78px] px-1.5 py-1 text-right text-xs font-bold text-slate-900 bg-white border-2 border-emerald-600 rounded-lg shadow-xs focus:outline-none tabular-nums';
+
+      let finalized = false;
+      const finishEdit = async (shouldSave) => {
+        if (finalized) return;
+        finalized = true;
+        delete tdEl.dataset.inlineEditing;
+
+        if (!shouldSave) {
+          renderIrMatrix();
+          return;
+        }
+        const raw = inp.value.trim();
+        const newVal = raw === '' ? 0 : Math.max(0, Number(raw) || 0);
+        await commitInlineIrEdit(targetType, desaId, kelompokId, monthIdx, newVal);
+      };
+
+      inp.addEventListener('click', e => e.stopPropagation());
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finishEdit(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finishEdit(false);
+        }
+      });
+      inp.addEventListener('blur', () => finishEdit(true));
+
+      tdEl.innerHTML = '';
+      tdEl.appendChild(inp);
+      inp.focus();
+      inp.select();
+    }
+
+    async function commitInlineIrEdit(targetType, desaId, kelompokId, monthIdx, newValue) {
+      if (!canModifyData()) return;
+      const yr = getActiveYear();
+      const yd = getActiveYearData();
+      const mm = String(monthIdx + 1).padStart(2, '0');
+      const defaultDate = `${yr}-${mm}-01`;
+
+      let matchingEntries = [];
+      let labelName = '';
+      let sumberLabel = '';
+      let uraianJenis = 'IR';
+
+      if (targetType === 'PONDOK') {
+        labelName = 'Pondok';
+        sumberLabel = 'Pondok';
+        uraianJenis = 'IR_PONDOK';
+        matchingEntries = (yd.pemasukan || []).filter(item => {
+          const isPondokSource = String(item.sumber || '').trim().toUpperCase() === 'PONDOK';
+          const isPondokIr = item.uraianJenis === 'IR_PONDOK' || (item.uraianJenis === 'IR' && isPondokSource);
+          return isPondokIr && getMonthIndexFromDateStr(item.tanggal) === monthIdx;
+        });
+      } else {
+        const dObj = appState.desas.find(d => d.id === desaId);
+        const kObj = dObj ? (dObj.kelompoks || []).find(k => k.id === kelompokId) : null;
+        const isFirstKlp = dObj && dObj.kelompoks && dObj.kelompoks[0] && dObj.kelompoks[0].id === kelompokId;
+        labelName = kObj ? kObj.nama : 'Kelompok';
+        sumberLabel = dObj && kObj ? `${kObj.nama} (Desa ${dObj.nama})` : labelName;
+
+        matchingEntries = (yd.pemasukan || []).filter(item => {
+          if (item.uraianJenis !== 'IR') return false;
+          if (getMonthIndexFromDateStr(item.tanggal) !== monthIdx) return false;
+          if (item.kelompokId === kelompokId) return true;
+          if (!item.kelompokId && item.desaId === desaId && isFirstKlp) return true;
+          return false;
+        });
+      }
+
+      const oldTotal = matchingEntries.reduce((sum, item) => sum + (Number(item.nominal) || 0), 0);
+      if (oldTotal === newValue) {
+        renderIrMatrix();
+        return;
+      }
+
+      if (newValue === 0) {
+        const idsToDelete = matchingEntries.map(x => x.id).filter(Boolean);
+        const idSet = new Set(idsToDelete);
+        yd.pemasukan = (yd.pemasukan || []).filter(item => !idSet.has(item.id));
+        refreshAllViews();
+        for (const delId of idsToDelete) {
+          await cloudDeletePemasukan(delId);
+        }
+        showToast(`IR ${labelName} (${MONTHS_SHORT[monthIdx]}) diubah menjadi 0`, 'info');
+      } else if (matchingEntries.length > 0) {
+        const primary = matchingEntries[0];
+        primary.nominal = newValue;
+        primary.uraianJenis = uraianJenis;
+        primary.sumber = sumberLabel;
+
+        const extraIds = matchingEntries.slice(1).map(x => x.id).filter(Boolean);
+        if (extraIds.length > 0) {
+          const extraSet = new Set(extraIds);
+          yd.pemasukan = (yd.pemasukan || []).filter(item => !extraSet.has(item.id));
+        }
+
+        refreshAllViews();
+        await cloudUpsertPemasukan(primary);
+        for (const delId of extraIds) {
+          await cloudDeletePemasukan(delId);
+        }
+        showToast(`IR ${labelName} (${MONTHS_SHORT[monthIdx]}) diperbarui: ${formatRupiah(newValue)}`, 'success');
+      } else {
+        const newTx = {
+          id: 'in_ir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          tanggal: defaultDate,
+          desaId: targetType === 'PONDOK' ? '' : desaId,
+          kelompokId: targetType === 'PONDOK' ? '' : kelompokId,
+          sumber: sumberLabel,
+          uraianJenis,
+          nominal: newValue,
+          bukti: '',
+          keterangan: 'Edit langsung Rekap IR'
+        };
+        yd.pemasukan.push(newTx);
+        refreshAllViews();
+        await cloudUpsertPemasukan(newTx);
+        showToast(`IR ${labelName} (${MONTHS_SHORT[monthIdx]}) disimpan: ${formatRupiah(newValue)}`, 'success');
+      }
+    }
+
     // =========================================================================
-    // RENDER SODAQOH DESA (TANPA FR/IR)
+    // RENDER SODAQOH DESA (TANPA FR/IR) + EDIT LANGSUNG SEL
     // =========================================================================
     function renderSodaqohMatrix() {
       const monthVal = selectedSdqMonth || '0';
@@ -3849,6 +4006,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         titleEl.textContent = `SODAKOH DESA ${monthLabel} ${getActiveYear()}`;
       }
 
+      const editable = canModifyData();
       const { groupMatrix, desaBottomMatrix } = computeSodakohTemplateData(monthVal);
       const tbody = document.getElementById('tbody-sdq-matrix');
       if (tbody) {
@@ -3875,7 +4033,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               const v = Number(vals[col]) || 0;
               dSums[col] += v;
               rSum += v;
-              return `<td class="py-2 px-2.5 text-right tabular-nums ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`;
+              const editAttrs = editable
+                ? `onclick="startInlineEditSdqCell(this, 'KLP', '${escapeHtml(desa.id)}', '${escapeHtml(klp.id)}', '${escapeHtml(col)}', ${v})" title="Klik untuk ubah ${escapeHtml(col)} — ${escapeHtml(klp.nama)}"`
+                : '';
+              const editCls = editable
+                ? 'cursor-pointer hover:bg-emerald-50/90 hover:ring-1 hover:ring-inset hover:ring-emerald-400 transition'
+                : '';
+              return `<td ${editAttrs} class="py-2 px-2.5 text-right tabular-nums ${editCls} ${v > 0 ? 'text-slate-900 font-semibold' : 'text-slate-300'}">${formatNumber(v)}</td>`;
             }).join('');
 
             rowsHtml += `
@@ -3937,7 +4101,13 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             const v = Number((desaBottomMatrix[rName] || {})[d.id]) || 0;
             desaColTotals[d.id] += v;
             rSum += v;
-            return `<td class="py-2.5 px-3 text-right tabular-nums ${v > 0 ? 'font-semibold text-slate-900' : 'text-slate-300'}">${formatNumber(v)}</td>`;
+            const editAttrs = editable
+              ? `onclick="startInlineEditSdqCell(this, 'DESA', '${escapeHtml(d.id)}', '', '${escapeHtml(rName)}', ${v})" title="Klik untuk ubah ${escapeHtml(rName)} — Desa ${escapeHtml(d.nama)}"`
+              : '';
+            const editCls = editable
+              ? 'cursor-pointer hover:bg-sky-50 hover:ring-1 hover:ring-inset hover:ring-sky-400 transition'
+              : '';
+            return `<td ${editAttrs} class="py-2.5 px-3 text-right tabular-nums ${editCls} ${v > 0 ? 'font-semibold text-slate-900' : 'text-slate-300'}">${formatNumber(v)}</td>`;
           }).join('');
 
           return `
@@ -3958,6 +4128,146 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           </tr>
         `;
         tbodyBottom.innerHTML = bHtml;
+      }
+    }
+
+    function startInlineEditSdqCell(tdEl, targetScope, desaId, kelompokId, jenisCol, currentVal) {
+      if (!canModifyData() || !tdEl || tdEl.dataset.inlineEditing === '1') return;
+
+      if (selectedSdqMonth === 'ALL') {
+        showToast('Pilih bulan tertentu (Januari – Desember) terlebih dahulu untuk mengedit angka Sodakoh Desa.', 'info');
+        return;
+      }
+
+      tdEl.dataset.inlineEditing = '1';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.step = 'any';
+      inp.value = Number(currentVal) > 0 ? String(currentVal) : '';
+      inp.placeholder = '0';
+      inp.className = 'w-full min-w-[82px] px-1.5 py-1 text-right text-xs font-bold text-slate-900 bg-white border-2 border-emerald-600 rounded-lg shadow-xs focus:outline-none tabular-nums';
+
+      let finalized = false;
+      const finishEdit = async (shouldSave) => {
+        if (finalized) return;
+        finalized = true;
+        delete tdEl.dataset.inlineEditing;
+
+        if (!shouldSave) {
+          renderSodaqohMatrix();
+          return;
+        }
+        const raw = inp.value.trim();
+        const newVal = raw === '' ? 0 : Math.max(0, Number(raw) || 0);
+        await commitInlineSdqEdit(targetScope, desaId, kelompokId, jenisCol, newVal);
+      };
+
+      inp.addEventListener('click', e => e.stopPropagation());
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finishEdit(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finishEdit(false);
+        }
+      });
+      inp.addEventListener('blur', () => finishEdit(true));
+
+      tdEl.innerHTML = '';
+      tdEl.appendChild(inp);
+      inp.focus();
+      inp.select();
+    }
+
+    async function commitInlineSdqEdit(targetScope, desaId, kelompokId, jenisCol, newValue) {
+      if (!canModifyData() || selectedSdqMonth === 'ALL') return;
+      const monthIdx = Number(selectedSdqMonth);
+      const yr = getActiveYear();
+      const yd = getActiveYearData();
+      const mm = String(monthIdx + 1).padStart(2, '0');
+      const defaultDate = `${yr}-${mm}-01`;
+
+      const dObj = appState.desas.find(d => d.id === desaId);
+      let matchingEntries = [];
+      let sumberLabel = '';
+      let targetLabel = '';
+
+      if (targetScope === 'DESA') {
+        sumberLabel = dObj ? `Desa ${dObj.nama}` : 'Desa';
+        targetLabel = `${jenisCol} (${sumberLabel})`;
+        matchingEntries = (yd.pemasukan || []).filter(item =>
+          item.uraianJenis === jenisCol &&
+          item.desaId === desaId &&
+          getMonthIndexFromDateStr(item.tanggal) === monthIdx
+        );
+      } else {
+        const kObj = dObj ? (dObj.kelompoks || []).find(k => k.id === kelompokId) : null;
+        const isFirstKlp = dObj && dObj.kelompoks && dObj.kelompoks[0] && dObj.kelompoks[0].id === kelompokId;
+        sumberLabel = dObj && kObj ? `${kObj.nama} (Desa ${dObj.nama})` : (kObj ? kObj.nama : 'Kelompok');
+        targetLabel = `${jenisCol} — ${kObj ? kObj.nama : 'Kelompok'}`;
+
+        matchingEntries = (yd.pemasukan || []).filter(item => {
+          if (item.uraianJenis !== jenisCol) return false;
+          if (getMonthIndexFromDateStr(item.tanggal) !== monthIdx) return false;
+          if (item.kelompokId === kelompokId) return true;
+          if (!item.kelompokId && item.desaId === desaId && isFirstKlp) return true;
+          return false;
+        });
+      }
+
+      const oldTotal = matchingEntries.reduce((sum, item) => sum + (Number(item.nominal) || 0), 0);
+      if (oldTotal === newValue) {
+        renderSodaqohMatrix();
+        return;
+      }
+
+      if (newValue === 0) {
+        const idsToDelete = matchingEntries.map(x => x.id).filter(Boolean);
+        const idSet = new Set(idsToDelete);
+        yd.pemasukan = (yd.pemasukan || []).filter(item => !idSet.has(item.id));
+        populateDropdownsAndFilters();
+        refreshAllViews();
+        for (const delId of idsToDelete) {
+          await cloudDeletePemasukan(delId);
+        }
+        showToast(`${targetLabel} (${MONTHS_SHORT[monthIdx]}) diubah menjadi 0`, 'info');
+      } else if (matchingEntries.length > 0) {
+        const primary = matchingEntries[0];
+        primary.nominal = newValue;
+        primary.sumber = sumberLabel;
+
+        const extraIds = matchingEntries.slice(1).map(x => x.id).filter(Boolean);
+        if (extraIds.length > 0) {
+          const extraSet = new Set(extraIds);
+          yd.pemasukan = (yd.pemasukan || []).filter(item => !extraSet.has(item.id));
+        }
+
+        populateDropdownsAndFilters();
+        refreshAllViews();
+        await cloudUpsertPemasukan(primary);
+        for (const delId of extraIds) {
+          await cloudDeletePemasukan(delId);
+        }
+        showToast(`${targetLabel} (${MONTHS_SHORT[monthIdx]}) diperbarui: ${formatRupiah(newValue)}`, 'success');
+      } else {
+        const newTx = {
+          id: 'in_sdq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          tanggal: defaultDate,
+          desaId,
+          kelompokId: targetScope === 'DESA' ? '' : kelompokId,
+          sumber: sumberLabel,
+          uraianJenis: jenisCol,
+          nominal: newValue,
+          bukti: '',
+          keterangan: 'Edit langsung Sodakoh Desa'
+        };
+        yd.pemasukan.push(newTx);
+        populateDropdownsAndFilters();
+        refreshAllViews();
+        await cloudUpsertPemasukan(newTx);
+        showToast(`${targetLabel} (${MONTHS_SHORT[monthIdx]}) disimpan: ${formatRupiah(newValue)}`, 'success');
       }
     }
 
@@ -5078,8 +5388,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           let countUpdated = 0;
           let lastImportedSdqMonth = null;
           const deletedPemasukanIds = [];
+          const deletedPengeluaranIds = [];
 
-          // Fungsi pengisian sel matriks anti-penumpukan (tidak menambah jika sudah terisi nilai sama; memperbarui jika nilai berubah)
+          // Fungsi pengisian sel matriks: jika Excel diubah ke 0 / dikosongkan, data lama ikut dihapus agar tabel jadi 0
           const upsertMatrixSlot = (ydTarget, { tanggal, desaId, kelompokId, sumber, uraianJenis, nominal, keterangan, matchByMonth }) => {
             const targetMonth = getMonthIndexFromDateStr(tanggal);
             const matchingEntries = (ydTarget.pemasukan || []).filter(item => {
@@ -5103,19 +5414,22 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               ydTarget.pemasukan = (ydTarget.pemasukan || []).filter(item => !oldIdSet.has(item.id));
             }
 
-            ydTarget.pemasukan.push({
-              id: 'in_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              tanggal,
-              desaId,
-              kelompokId,
-              sumber,
-              uraianJenis,
-              nominal,
-              bukti: '',
-              keterangan
-            });
+            if (nominal > 0) {
+              ydTarget.pemasukan.push({
+                id: 'in_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                tanggal,
+                desaId,
+                kelompokId,
+                sumber,
+                uraianJenis,
+                nominal,
+                bukti: '',
+                keterangan
+              });
+              return matchingEntries.length > 0 ? 'UPDATED' : 'INSERTED';
+            }
 
-            return matchingEntries.length > 0 ? 'UPDATED' : 'INSERTED';
+            return matchingEntries.length > 0 ? 'DELETED' : 'UNCHANGED';
           };
 
           const fileNameMonth = detectMonthIndexFromText(file.name);
@@ -5192,24 +5506,24 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                   ? { desaId: '', kelompokId: '', label: 'Pondok' }
                   : resolveDesaAndKelompok(firstCell, currentDesaHint);
 
+                if (!isPondokRow && !resolved.desaId && !resolved.kelompokId) continue;
+
                 Object.keys(monthColMap).forEach(mKey => {
                   const mIdx = Number(mKey);
                   const nom = parseNumericCell(row[monthColMap[mIdx]]);
-                  if (nom > 0) {
-                    const mm = String(mIdx + 1).padStart(2, '0');
-                    const status = upsertMatrixSlot(yd, {
-                      tanggal: `${targetYear}-${mm}-01`,
-                      desaId: resolved.desaId,
-                      kelompokId: resolved.kelompokId,
-                      sumber: resolved.label,
-                      uraianJenis: isPondokRow ? 'IR_PONDOK' : 'IR',
-                      nominal: nom,
-                      keterangan: `Impor Excel (${sheetName})`,
-                      matchByMonth: true
-                    });
-                    if (status === 'INSERTED') countIr++;
-                    else if (status === 'UPDATED') countUpdated++;
-                  }
+                  const mm = String(mIdx + 1).padStart(2, '0');
+                  const status = upsertMatrixSlot(yd, {
+                    tanggal: `${targetYear}-${mm}-01`,
+                    desaId: resolved.desaId,
+                    kelompokId: resolved.kelompokId,
+                    sumber: resolved.label,
+                    uraianJenis: isPondokRow ? 'IR_PONDOK' : 'IR',
+                    nominal: nom,
+                    keterangan: `Impor Excel (${sheetName})`,
+                    matchByMonth: true
+                  });
+                  if (status === 'INSERTED') countIr++;
+                  else if (status === 'UPDATED' || status === 'DELETED') countUpdated++;
                 });
               }
             } else if (sheetMode === 'SODAKOH_MATRIX' && headerRowIdx >= 0) {
@@ -5256,7 +5570,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                       const cIdx = Number(cIdxStr);
                       const dObj = bottomDesaCols[cIdx];
                       const nom = parseNumericCell(row[cIdx]);
-                      if (nom > 0 && dObj) {
+                      if (dObj) {
                         const status = upsertMatrixSlot(yd, {
                           tanggal: txDate,
                           desaId: dObj.id,
@@ -5268,7 +5582,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                           matchByMonth: true
                         });
                         if (status === 'INSERTED') countSdq++;
-                        else if (status === 'UPDATED') countUpdated++;
+                        else if (status === 'UPDATED' || status === 'DELETED') countUpdated++;
                       }
                     });
                   }
@@ -5282,22 +5596,22 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                 if (!col1 || col1Up.startsWith('SUBTOTAL') || col1Up.startsWith('TOTAL')) continue;
 
                 const resolved = resolveDesaAndKelompok(col1, currentDesaHint);
+                if (!resolved.desaId && !resolved.kelompokId) continue;
+
                 Object.keys(sdqColMap).forEach(jenisCol => {
                   const nom = parseNumericCell(row[sdqColMap[jenisCol]]);
-                  if (nom > 0) {
-                    const status = upsertMatrixSlot(yd, {
-                      tanggal: txDate,
-                      desaId: resolved.desaId,
-                      kelompokId: resolved.kelompokId,
-                      sumber: resolved.label,
-                      uraianJenis: jenisCol,
-                      nominal: nom,
-                      keterangan: `Impor Excel (${sheetName})`,
-                      matchByMonth: true
-                    });
-                    if (status === 'INSERTED') countSdq++;
-                    else if (status === 'UPDATED') countUpdated++;
-                  }
+                  const status = upsertMatrixSlot(yd, {
+                    tanggal: txDate,
+                    desaId: resolved.desaId,
+                    kelompokId: resolved.kelompokId,
+                    sumber: resolved.label,
+                    uraianJenis: jenisCol,
+                    nominal: nom,
+                    keterangan: `Impor Excel (${sheetName})`,
+                    matchByMonth: true
+                  });
+                  if (status === 'INSERTED') countSdq++;
+                  else if (status === 'UPDATED' || status === 'DELETED') countUpdated++;
                 });
               }
             } else if (sheetMode === 'JURNAL_PEMASUKAN' && headerRowIdx >= 0) {
@@ -5312,8 +5626,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               for (let r = headerRowIdx + 1; r < rows.length; r++) {
                 const row = rows[r];
                 const nom = parseNumericCell(row[nomIdx]);
-                if (nom <= 0) continue;
                 const tglRaw = tglIdx >= 0 ? row[tglIdx] : '';
+                if (!tglRaw && nom <= 0) continue;
                 const tanggal = normalizeIsoDateString(tglRaw, targetYear);
                 const sumberRaw = srcIdx >= 0 ? String(row[srcIdx] || '').trim() : 'Lain-lain';
                 const jenisRaw = jnsIdx >= 0 ? String(row[jnsIdx] || '').trim() : 'Lain-lain';
@@ -5337,12 +5651,16 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                 );
 
                 if (existingTx) {
-                  if (Number(existingTx.nominal) !== nom || (existingTx.bukti || '') !== buktiVal) {
+                  if (nom <= 0) {
+                    if (existingTx.id) deletedPemasukanIds.push(existingTx.id);
+                    ydRow.pemasukan = (ydRow.pemasukan || []).filter(x => x.id !== existingTx.id);
+                    countUpdated++;
+                  } else if (Number(existingTx.nominal) !== nom || (existingTx.bukti || '') !== buktiVal) {
                     existingTx.nominal = nom;
                     existingTx.bukti = buktiVal;
                     countUpdated++;
                   }
-                } else {
+                } else if (nom > 0) {
                   ydRow.pemasukan.push({
                     id: 'in_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) + '_' + r,
                     tanggal,
@@ -5369,8 +5687,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               for (let r = headerRowIdx + 1; r < rows.length; r++) {
                 const row = rows[r];
                 const nom = parseNumericCell(row[nomIdx]);
-                if (nom <= 0) continue;
                 const tglRaw = tglIdx >= 0 ? row[tglIdx] : '';
+                if (!tglRaw && nom <= 0) continue;
                 const tanggal = normalizeIsoDateString(tglRaw, targetYear);
                 const katVal = katIdx >= 0 ? (String(row[katIdx] || '').trim() || 'Lain-lain') : 'Lain-lain';
                 const uraVal = uraIdx >= 0 ? (String(row[uraIdx] || '').trim() || 'Pengeluaran Impor') : 'Pengeluaran Impor';
@@ -5387,12 +5705,16 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                 );
 
                 if (existingOut) {
-                  if (Number(existingOut.nominal) !== nom || (existingOut.bukti || '') !== bktVal) {
+                  if (nom <= 0) {
+                    if (existingOut.id) deletedPengeluaranIds.push(existingOut.id);
+                    ydRow.pengeluaran = (ydRow.pengeluaran || []).filter(x => x.id !== existingOut.id);
+                    countUpdated++;
+                  } else if (Number(existingOut.nominal) !== nom || (existingOut.bukti || '') !== bktVal) {
                     existingOut.nominal = nom;
                     existingOut.bukti = bktVal;
                     countUpdated++;
                   }
-                } else {
+                } else if (nom > 0) {
                   ydRow.pengeluaran.push({
                     id: 'out_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) + '_' + r,
                     tanggal,
@@ -5430,11 +5752,14 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             populateDropdownsAndFilters();
             refreshAllViews();
 
-            if (supabaseClient && deletedPemasukanIds.length > 0) {
+            if (supabaseClient && (deletedPemasukanIds.length > 0 || deletedPengeluaranIds.length > 0)) {
               beginCloudWrite();
               try {
                 for (let i = 0; i < deletedPemasukanIds.length; i += 200) {
                   await supabaseClient.from('sikeuda_pemasukan').delete().in('id', deletedPemasukanIds.slice(i, i + 200));
+                }
+                for (let i = 0; i < deletedPengeluaranIds.length; i += 200) {
+                  await supabaseClient.from('sikeuda_pengeluaran').delete().in('id', deletedPengeluaranIds.slice(i, i + 200));
                 }
               } catch (delErr) {
                 console.warn('Hapus slot lama saat pembaruan impor:', delErr);
@@ -5611,6 +5936,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       submitPengeluaran,
       deletePengeluaran,
       renderPengeluaranTable,
+      startInlineEditIrCell,
+      startInlineEditSdqCell,
       onSdqMonthFilterChange,
       renderSodaqohMatrix,
       switchAmilTab,
