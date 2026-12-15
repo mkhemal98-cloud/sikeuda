@@ -1730,6 +1730,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     let isRealtimeConnected = false;
     let onlineDevicesCount = 1;
     let cloudWriteDepth = 0;
+    let lastCloudBulkWriteAt = 0;
     let lastKnownStateSignature = '';
     const interactingSelects = new Set();
 
@@ -1749,7 +1750,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       cloudWriteDepth++;
     }
 
-    function endCloudWrite(delayMs = 2500) {
+    function endCloudWrite(delayMs = 3000) {
+      lastCloudBulkWriteAt = Date.now();
       setTimeout(() => {
         cloudWriteDepth = Math.max(0, cloudWriteDepth - 1);
       }, delayMs);
@@ -2110,39 +2112,67 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       return meta;
     }
 
+    async function fetchAllTableRowsPaginated(client, tableName) {
+      const pageSize = 1000;
+      let allRows = [];
+      let from = 0;
+      while (true) {
+        const { data, error } = await client
+          .from(tableName)
+          .select('*')
+          .range(from, from + pageSize - 1);
+        if (error) return { data: null, error };
+        if (!Array.isArray(data) || data.length === 0) break;
+        allRows = allRows.concat(data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
+      return { data: allRows, error: null };
+    }
+
     async function pullAllFromSupabase(showNotify = false) {
       if (cloudWriteDepth > 0) return;
+      if (!showNotify && Date.now() - lastCloudBulkWriteAt < 3500) return;
       const client = initSupabaseClient();
       if (!client) return;
 
       try {
         const [cfgRes, inRes, outRes] = await Promise.all([
           client.from('sikeuda_config').select('*').eq('id', 'main').maybeSingle(),
-          client.from('sikeuda_pemasukan').select('*'),
-          client.from('sikeuda_pengeluaran').select('*')
+          fetchAllTableRowsPaginated(client, 'sikeuda_pemasukan'),
+          fetchAllTableRowsPaginated(client, 'sikeuda_pengeluaran')
         ]);
 
         if (cloudWriteDepth > 0) return;
+        if (!showNotify && Date.now() - lastCloudBulkWriteAt < 3500) return;
 
-        if (cfgRes.data) {
+        if (!cfgRes.error && cfgRes.data) {
           const cfg = cfgRes.data;
-          if (Array.isArray(cfg.desas) && cfg.desas.length > 0) appState.desas = cfg.desas;
-          if (Array.isArray(cfg.users) && cfg.users.length > 0) appState.users = cfg.users;
-          if (cfg.settings && typeof cfg.settings === 'object') {
-            appState.settings = { ...appState.settings, ...cfg.settings };
+          if (Array.isArray(cfg.desas) && cfg.desas.length > 0) {
+            appState.desas = cfg.desas;
           }
-          const yMeta = cfg.year_saldo_awal || {};
-          Object.keys(yMeta).forEach(yr => {
-            const yd = ensureYr(yr);
-            const entry = yMeta[yr];
-            if (typeof entry === 'number') {
-              yd.saldoAwal = entry;
-            } else if (entry && typeof entry === 'object') {
-              yd.saldoAwal = Number(entry.saldoAwal) || 0;
-              if (Array.isArray(entry.amilMuzakki)) yd.amilMuzakki = entry.amilMuzakki;
-              if (Array.isArray(entry.amilMustahiq)) yd.amilMustahiq = entry.amilMustahiq;
-            }
-          });
+          if (Array.isArray(cfg.users) && cfg.users.length > 0) {
+            appState.users = cfg.users;
+          }
+          if (cfg.settings && typeof cfg.settings === 'object') {
+            appState.settings = {
+              ...appState.settings,
+              ...cfg.settings
+            };
+          }
+          if (cfg.year_saldo_awal && typeof cfg.year_saldo_awal === 'object') {
+            Object.keys(cfg.year_saldo_awal).forEach(yr => {
+              const yd = ensureYr(yr);
+              const metaVal = cfg.year_saldo_awal[yr];
+              if (typeof metaVal === 'number') {
+                yd.saldoAwal = Number(metaVal) || 0;
+              } else if (metaVal && typeof metaVal === 'object') {
+                yd.saldoAwal = Number(metaVal.saldoAwal) || 0;
+                if (Array.isArray(metaVal.amilMuzakki)) yd.amilMuzakki = metaVal.amilMuzakki;
+                if (Array.isArray(metaVal.amilMustahiq)) yd.amilMustahiq = metaVal.amilMustahiq;
+              }
+            });
+          }
         }
 
         if (!inRes.error && Array.isArray(inRes.data)) {
@@ -5363,9 +5393,19 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           });
 
           if (importedMuz > 0 || importedMus > 0 || updatedAmil > 0) {
-            await cloudSaveConfig();
+            const filterMuzEl = document.getElementById('filter-muz-wilayah');
+            const searchMuzEl = document.getElementById('search-muz');
+            const filterMusEl = document.getElementById('filter-mus-wilayah');
+            const searchMusEl = document.getElementById('search-mus');
+            if (filterMuzEl) filterMuzEl.value = 'ALL';
+            if (searchMuzEl) searchMuzEl.value = '';
+            if (filterMusEl) filterMusEl.value = 'ALL';
+            if (searchMusEl) searchMusEl.value = '';
+
+            populateYearSelector();
             populateDropdownsAndFilters();
-            renderAmilView();
+            refreshAllViews();
+            await cloudSaveConfig();
             showToast(`Impor Amil selesai: ${importedMuz} Muzakki baru, ${importedMus} Mustahiq baru, ${updatedAmil} data diperbarui!`, 'success');
           } else {
             showToast('Tidak ada data Amil baru atau perubahan nilai.', 'info');
@@ -6160,6 +6200,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         return;
       }
 
+      showToast('Membaca & mengimpor file Excel...', 'info');
+
       const reader = new FileReader();
       reader.onload = async function (e) {
         beginCloudWrite();
@@ -6167,6 +6209,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
           let targetYear = getActiveYear();
+          const importedYearsSet = new Set();
 
           let recognizedSheetsCount = 0;
           let countPemasukan = 0;
@@ -6628,6 +6671,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
                 const tanggal = normalizeIsoDateString(tglRaw, targetYear);
                 const txYr = tanggal.slice(0, 4);
+                importedYearsSet.add(txYr);
                 const mIdxRow = getMonthIndexFromDateStr(tanggal);
                 const sumberRaw = srcIdx >= 0 ? String(row[srcIdx] || '').trim() : 'Lain-lain';
                 const jenisRaw = jnsIdx >= 0 ? String(row[jnsIdx] || '').trim() : 'Lain-lain';
@@ -6747,6 +6791,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
                 const bktVal = bktIdx >= 0 ? String(row[bktIdx] || '').trim() : '';
                 const ketVal = ketIdx >= 0 ? String(row[ketIdx] || '').trim() : '';
                 const txYr = tanggal.slice(0, 4);
+                importedYearsSet.add(txYr);
                 const ydRow = ensureYr(txYr);
 
                 let existingOut = rowId ? (ydRow.pengeluaran || []).find(item => item.id === rowId) : null;
@@ -6826,6 +6871,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (recognizedSheetsCount === 0) {
             showToast('Format kolom sheet Excel tidak dikenali. Gunakan format Ekspor .xlsx dari SiKeuDa.', 'error');
           } else if (totalChanges > 0) {
+            if (importedYearsSet.size === 1) {
+              const onlyYr = Array.from(importedYearsSet)[0];
+              if (Number(onlyYr) >= 2020 && Number(onlyYr) <= 2035) {
+                targetYear = onlyYr;
+              }
+            }
             if (Number(targetYear) >= 2020 && Number(targetYear) <= 2035) {
               appState.activeYear = String(targetYear);
               populateYearSelector();
@@ -6843,8 +6894,29 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
               }
             }
 
+            // Reset filter pencarian/bulan agar data hasil impor langsung terlihat penuh
+            activePemasukanTypeTab = 'ALL';
+            const fInMonth = document.getElementById('filter-in-month');
+            const fInSumber = document.getElementById('filter-in-sumber');
+            const sIn = document.getElementById('search-in');
+            const fOutMonth = document.getElementById('filter-out-month');
+            const fOutKat = document.getElementById('filter-out-kategori');
+            const sOut = document.getElementById('search-out');
+            if (fInMonth) fInMonth.value = 'ALL';
+            if (fInSumber) fInSumber.value = 'ALL';
+            if (sIn) sIn.value = '';
+            if (fOutMonth) fOutMonth.value = 'ALL';
+            if (fOutKat) fOutKat.value = 'ALL';
+            if (sOut) sOut.value = '';
+
             saveLocalStateOnly();
             populateDropdownsAndFilters();
+            const fSdqMonth = document.getElementById('filter-sdq-month');
+            if (fSdqMonth) {
+              fSdqMonth.dataset.lastRenderedHtml = '';
+              populateDropdownsAndFilters();
+              fSdqMonth.value = selectedSdqMonth;
+            }
             refreshAllViews();
 
             if (supabaseClient && (deletedPemasukanIds.length > 0 || deletedPengeluaranIds.length > 0)) {
@@ -6879,7 +6951,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           console.error(err);
           showToast('File Excel tidak dapat dibaca. Pastikan formatnya .xlsx atau .xls', 'error');
         } finally {
-          endCloudWrite(4000);
+          endCloudWrite(4500);
         }
       };
       reader.readAsArrayBuffer(file);
