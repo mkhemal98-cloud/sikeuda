@@ -4015,6 +4015,20 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         grandTotalRows: [musRows.length - 1]
       });
 
+      if (muzItems.length > 0) {
+        const lastMuzExcelRow = 4 + muzItems.length;
+        const totMuzRowIdx = muzRows.length - 1;
+        setExcelFormulaCell(wsMuz, totMuzRowIdx, 4, `SUM(E5:E${lastMuzExcelRow})`, totJiwa);
+        setExcelFormulaCell(wsMuz, totMuzRowIdx, 6, `SUM(G5:G${lastMuzExcelRow})`, totMuzBeras);
+        setExcelFormulaCell(wsMuz, totMuzRowIdx, 7, `SUM(H5:H${lastMuzExcelRow})`, totMuzUang);
+      }
+      if (musItems.length > 0) {
+        const lastMusExcelRow = 4 + musItems.length;
+        const totMusRowIdx = musRows.length - 1;
+        setExcelFormulaCell(wsMus, totMusRowIdx, 5, `SUM(F5:F${lastMusExcelRow})`, totMusBeras);
+        setExcelFormulaCell(wsMus, totMusRowIdx, 6, `SUM(G5:G${lastMusExcelRow})`, totMusUang);
+      }
+
       XLSX.utils.book_append_sheet(wb, wsMuz, 'MUZAKKI');
       XLSX.utils.book_append_sheet(wb, wsMus, 'MUSTAHIQ');
       XLSX.writeFile(wb, `LAPORAN_AMIL_JEPARA_${yr}.xlsx`);
@@ -4559,6 +4573,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       return sigStart;
     }
 
+    function setExcelFormulaCell(ws, r, c, formula, cachedVal = 0) {
+      if (!ws || !window.XLSX) return;
+      const addr = XLSX.utils.encode_cell({ r, c });
+      ws[addr] = { t: 'n', v: Number(cachedVal) || 0, f: formula };
+    }
+
     function exportToExcelTemplate(blankTemplate = false) {
       if (!window.XLSX) return;
       const yr = String(appState.activeYear);
@@ -4599,6 +4619,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         ringkasAoa.push([idx + 1, `Desa ${d.nama}`, dIr, dSdq]);
       });
 
+      const pondokIkhtisarRowIdx = ringkasAoa.length;
       const pondokIkhtisarIr = blankTemplate ? 0 : inList.filter(x => x.uraianJenis === 'IR_PONDOK' || x.desaId === 'pondok').reduce((s, x) => s + (Number(x.nominal) || 0), 0);
       grandIkhtisarIr += pondokIkhtisarIr;
       ringkasAoa.push([desas.length + 1, 'Pondok', pondokIkhtisarIr, 0]);
@@ -4608,6 +4629,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const sigRingkas = appendExcelSignatureBlock(ringkasAoa, 4);
       const wsRingkas = XLSX.utils.aoa_to_sheet(ringkasAoa);
+      setExcelFormulaCell(wsRingkas, 7, 3, 'D5+D6-D7', saldoAwal + totIn - totOut);
+      setExcelFormulaCell(wsRingkas, ikhtisarTotalRow, 2, `SUM(C12:C${ikhtisarTotalRow})`, grandIkhtisarIr);
+      setExcelFormulaCell(wsRingkas, ikhtisarTotalRow, 3, `SUM(D12:D${ikhtisarTotalRow})`, grandIkhtisarSdq);
+
       applyProfessionalSheetStyle(wsRingkas, {
         colWidths: [6, 32, 38, 22],
         merges: [
@@ -4623,7 +4648,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         grandTotalRows: [7, ikhtisarTotalRow],
         signatureStartRow: sigRingkas
       });
-      // Format kolom C sebagai nominal pada tabel ikhtisar bawah
       for (let r = 11; r <= ikhtisarTotalRow; r++) {
         const addrC = XLSX.utils.encode_cell({ r, c: 2 });
         if (wsRingkas[addrC] && typeof wsRingkas[addrC].v === 'number') {
@@ -4631,7 +4655,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (wsRingkas[addrC].s) wsRingkas[addrC].s.alignment = { horizontal: 'right', vertical: 'center' };
         }
       }
-      XLSX.utils.book_append_sheet(wb, wsRingkas, 'RINGKASAN KEUANGAN');
 
       // =======================================================================
       // 2. SHEET REKAP IR KELOMPOK (14 KOLOM: KELOMPOK, JAN-DES, TOTAL)
@@ -4645,6 +4668,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const irSectionRows = [];
       const irSubtotalRows = [];
       const irGrandRows = [];
+      const irFormulaJobs = [];
+      const desaSubtotalExcelRows = [];
       const desaTotalsMonthly = Array(12).fill(0);
       let desaGrandTotal = 0;
 
@@ -4652,10 +4677,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         irSectionRows.push(irAoa.length);
         irAoa.push([`DESA ${desa.nama.toUpperCase()}`, ...Array(13).fill('')]);
 
+        const firstKlpR = irAoa.length;
         const subMonthly = Array(12).fill(0);
         let subTotal = 0;
 
         (desa.kelompoks || []).forEach(klp => {
+          const klpR = irAoa.length;
           const vals = [];
           let sum = 0;
           for (let m = 0; m < 12; m++) {
@@ -4672,18 +4699,46 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           subTotal += sum;
           desaGrandTotal += sum;
           irAoa.push([klp.nama, ...vals, sum]);
+          irFormulaJobs.push({ r: klpR, c: 13, f: `SUM(B${klpR + 1}:M${klpR + 1})`, v: sum });
         });
 
-        irSubtotalRows.push(irAoa.length);
+        const lastKlpR = irAoa.length - 1;
+        const subR = irAoa.length;
+        irSubtotalRows.push(subR);
+        desaSubtotalExcelRows.push(subR + 1);
         irAoa.push([`Subtotal Desa ${desa.nama}`, ...subMonthly, subTotal]);
+
+        for (let m = 0; m < 12; m++) {
+          const c = m + 1;
+          const colLet = XLSX.utils.encode_col(c);
+          if (lastKlpR >= firstKlpR) {
+            irFormulaJobs.push({ r: subR, c, f: `SUM(${colLet}${firstKlpR + 1}:${colLet}${lastKlpR + 1})`, v: subMonthly[m] });
+          }
+        }
+        irFormulaJobs.push({ r: subR, c: 13, f: `SUM(B${subR + 1}:M${subR + 1})`, v: subTotal });
       });
 
-      irSubtotalRows.push(irAoa.length);
+      const totalIrDesaR = irAoa.length;
+      irSubtotalRows.push(totalIrDesaR);
       irAoa.push(['TOTAL IR DESA', ...desaTotalsMonthly, desaGrandTotal]);
+      for (let m = 0; m < 12; m++) {
+        const c = m + 1;
+        const colLet = XLSX.utils.encode_col(c);
+        if (desaSubtotalExcelRows.length > 0) {
+          irFormulaJobs.push({
+            r: totalIrDesaR,
+            c,
+            f: desaSubtotalExcelRows.map(er => `${colLet}${er}`).join('+'),
+            v: desaTotalsMonthly[m]
+          });
+        }
+      }
+      irFormulaJobs.push({ r: totalIrDesaR, c: 13, f: `SUM(B${totalIrDesaR + 1}:M${totalIrDesaR + 1})`, v: desaGrandTotal });
 
       irSectionRows.push(irAoa.length);
       irAoa.push(['PONDOK', ...Array(13).fill('')]);
 
+      const pondokDataR = irAoa.length;
       const pondokVals = [];
       let pondokSum = 0;
       for (let m = 0; m < 12; m++) {
@@ -4696,13 +4751,28 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         pondokSum += v;
       }
       irAoa.push(['PONDOK', ...pondokVals, pondokSum]);
+      irFormulaJobs.push({ r: pondokDataR, c: 13, f: `SUM(B${pondokDataR + 1}:M${pondokDataR + 1})`, v: pondokSum });
 
       const allIrMonthly = desaTotalsMonthly.map((v, i) => v + pondokVals[i]);
-      irGrandRows.push(irAoa.length);
+      const grandIrR = irAoa.length;
+      irGrandRows.push(grandIrR);
       irAoa.push(['TOTAL KESELURUHAN IR', ...allIrMonthly, desaGrandTotal + pondokSum]);
+      for (let m = 0; m < 12; m++) {
+        const c = m + 1;
+        const colLet = XLSX.utils.encode_col(c);
+        irFormulaJobs.push({
+          r: grandIrR,
+          c,
+          f: `${colLet}${totalIrDesaR + 1}+${colLet}${pondokDataR + 1}`,
+          v: allIrMonthly[m]
+        });
+      }
+      irFormulaJobs.push({ r: grandIrR, c: 13, f: `SUM(B${grandIrR + 1}:M${grandIrR + 1})`, v: desaGrandTotal + pondokSum });
 
       const sigIr = appendExcelSignatureBlock(irAoa, 14);
       const wsIr = XLSX.utils.aoa_to_sheet(irAoa);
+      irFormulaJobs.forEach(job => setExcelFormulaCell(wsIr, job.r, job.c, job.f, job.v));
+
       const irMerges = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
         { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } },
@@ -4719,7 +4789,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         currencyCols: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
         signatureStartRow: sigIr
       });
-      XLSX.utils.book_append_sheet(wb, wsIr, 'REKAP IR KELOMPOK');
 
       // =======================================================================
       // 3. SHEET SODAKOH DESA (TABEL ATAS SETORAN KELOMPOK + TABEL BAWAH TINGKAT DESA)
@@ -4739,6 +4808,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const sdqSectionRows = [];
       const sdqSubtotalRows = [];
       const sdqGrandRows = [];
+      const sdqFormulaJobs = [];
+      const sdqDesaSubtotalExcelRows = [];
       const grandSdqCols = Array(SDQ_GROUP_COLUMNS.length).fill(0);
       let grandSdqRowTotal = 0;
 
@@ -4746,10 +4817,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         sdqSectionRows.push(sdqAoa.length);
         sdqAoa.push([`DESA ${desa.nama.toUpperCase()}`, '', ...Array(9).fill('')]);
 
+        const firstKlpR = sdqAoa.length;
         const subCols = Array(SDQ_GROUP_COLUMNS.length).fill(0);
         let subTotal = 0;
 
         (desa.kelompoks || []).forEach((klp, kIdx) => {
+          const klpR = sdqAoa.length;
           let rSum = 0;
           const vals = SDQ_GROUP_COLUMNS.map((colType, cIdx) => {
             const v = blankTemplate
@@ -4763,14 +4836,41 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           subTotal += rSum;
           grandSdqRowTotal += rSum;
           sdqAoa.push([kIdx + 1, klp.nama, ...vals, rSum]);
+          sdqFormulaJobs.push({ r: klpR, c: 10, f: `SUM(C${klpR + 1}:J${klpR + 1})`, v: rSum });
         });
 
-        sdqSubtotalRows.push(sdqAoa.length);
+        const lastKlpR = sdqAoa.length - 1;
+        const subR = sdqAoa.length;
+        sdqSubtotalRows.push(subR);
+        sdqDesaSubtotalExcelRows.push(subR + 1);
         sdqAoa.push(['', `Subtotal Desa ${desa.nama}`, ...subCols, subTotal]);
+
+        for (let cIdx = 0; cIdx < SDQ_GROUP_COLUMNS.length; cIdx++) {
+          const c = cIdx + 2;
+          const colLet = XLSX.utils.encode_col(c);
+          if (lastKlpR >= firstKlpR) {
+            sdqFormulaJobs.push({ r: subR, c, f: `SUM(${colLet}${firstKlpR + 1}:${colLet}${lastKlpR + 1})`, v: subCols[cIdx] });
+          }
+        }
+        sdqFormulaJobs.push({ r: subR, c: 10, f: `SUM(C${subR + 1}:J${subR + 1})`, v: subTotal });
       });
 
-      sdqGrandRows.push(sdqAoa.length);
+      const totalKlpR = sdqAoa.length;
+      sdqGrandRows.push(totalKlpR);
       sdqAoa.push(['', 'TOTAL SETORAN KELOMPOK', ...grandSdqCols, grandSdqRowTotal]);
+      for (let cIdx = 0; cIdx < SDQ_GROUP_COLUMNS.length; cIdx++) {
+        const c = cIdx + 2;
+        const colLet = XLSX.utils.encode_col(c);
+        if (sdqDesaSubtotalExcelRows.length > 0) {
+          sdqFormulaJobs.push({
+            r: totalKlpR,
+            c,
+            f: sdqDesaSubtotalExcelRows.map(er => `${colLet}${er}`).join('+'),
+            v: grandSdqCols[cIdx]
+          });
+        }
+      }
+      sdqFormulaJobs.push({ r: totalKlpR, c: 10, f: `SUM(C${totalKlpR + 1}:J${totalKlpR + 1})`, v: grandSdqRowTotal });
 
       // Bagian Bawah Sheet Sodakoh Desa: Setoran Tingkat Desa (Tanpa FR/IR)
       sdqAoa.push([]);
@@ -4784,10 +4884,16 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         ...Array(Math.max(0, 8 - desas.length)).fill('')
       ]);
 
+      const botFirstR = sdqAoa.length;
+      const totalColIdx = 2 + desas.length;
+      const firstDesaColLet = XLSX.utils.encode_col(2);
+      const lastDesaColLet = XLSX.utils.encode_col(Math.max(2, 2 + desas.length - 1));
+      const totalColLet = XLSX.utils.encode_col(totalColIdx);
       const botDesaTotals = Array(desas.length).fill(0);
       let botGrandTotal = 0;
 
       SDQ_DESA_ROWS.forEach(rowType => {
+        const rowR = sdqAoa.length;
         let rSum = 0;
         const dVals = desas.map((d, dIdx) => {
           const v = blankTemplate
@@ -4805,8 +4911,17 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           rSum,
           ...Array(Math.max(0, 8 - desas.length)).fill('')
         ]);
+        if (desas.length > 0) {
+          sdqFormulaJobs.push({
+            r: rowR,
+            c: totalColIdx,
+            f: `SUM(${firstDesaColLet}${rowR + 1}:${lastDesaColLet}${rowR + 1})`,
+            v: rSum
+          });
+        }
       });
 
+      const botLastR = sdqAoa.length - 1;
       const botTotalRow = sdqAoa.length;
       sdqGrandRows.push(botTotalRow);
       sdqAoa.push([
@@ -4816,9 +4931,27 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         botGrandTotal,
         ...Array(Math.max(0, 8 - desas.length)).fill('')
       ]);
+      for (let dIdx = 0; dIdx < desas.length; dIdx++) {
+        const c = 2 + dIdx;
+        const colLet = XLSX.utils.encode_col(c);
+        sdqFormulaJobs.push({
+          r: botTotalRow,
+          c,
+          f: `SUM(${colLet}${botFirstR + 1}:${colLet}${botLastR + 1})`,
+          v: botDesaTotals[dIdx]
+        });
+      }
+      sdqFormulaJobs.push({
+        r: botTotalRow,
+        c: totalColIdx,
+        f: `SUM(${totalColLet}${botFirstR + 1}:${totalColLet}${botLastR + 1})`,
+        v: botGrandTotal
+      });
 
       const sigSdq = appendExcelSignatureBlock(sdqAoa, 11);
       const wsSdq = XLSX.utils.aoa_to_sheet(sdqAoa);
+      sdqFormulaJobs.forEach(job => setExcelFormulaCell(wsSdq, job.r, job.c, job.f, job.v));
+
       const sdqMerges = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
         { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
@@ -4841,7 +4974,6 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         currencyCols: [2, 3, 4, 5, 6, 7, 8, 9, 10],
         signatureStartRow: sigSdq
       });
-      XLSX.utils.book_append_sheet(wb, wsSdq, 'SODAKOH DESA');
 
       // =======================================================================
       // 4. SHEET JURNAL PEMASUKAN (SESUAI TEMPLATE SIKUEDA)
@@ -4850,6 +4982,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         ? []
         : inList.map((x, i) => [i + 1, x.tanggal, x.sumber, x.uraianJenis, Number(x.nominal) || 0, x.bukti || '', x.keterangan || '', x.id]);
 
+      const jurInTotalR = 4 + jurInRows.length;
       const jurInAoa = [
         [`JURNAL PEMASUKAN KAS DAERAH JEPARA TAHUN ${yr}`],
         ['Pengurus Daerah Jepara — Catatan Pemasukan Kas (Otomatis Terhubung dengan IR & Sodakoh Desa)'],
@@ -4860,6 +4993,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       ];
       const sigJurIn = appendExcelSignatureBlock(jurInAoa, 8);
       const wsJurIn = XLSX.utils.aoa_to_sheet(jurInAoa);
+      if (jurInRows.length > 0) {
+        setExcelFormulaCell(wsJurIn, jurInTotalR, 4, `SUM(E5:E${4 + jurInRows.length})`, totIn);
+      }
       applyProfessionalSheetStyle(wsJurIn, {
         colWidths: [6, 14, 28, 18, 18, 16, 28, 22],
         merges: [
@@ -4870,10 +5006,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         headerBg: '064E3B',
         centerCols: [0, 1],
         currencyCols: [4],
-        grandTotalRows: [4 + jurInRows.length],
+        grandTotalRows: [jurInTotalR],
         signatureStartRow: sigJurIn
       });
-      XLSX.utils.book_append_sheet(wb, wsJurIn, 'JURNAL PEMASUKAN');
 
       // =======================================================================
       // 5. SHEET JURNAL PENGELUARAN (SESUAI TEMPLATE SIKUEDA)
@@ -4882,6 +5017,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         ? []
         : outList.map((x, i) => [i + 1, x.tanggal, x.kategori, x.uraian, Number(x.nominal) || 0, x.bukti || '', x.keterangan || '', x.id]);
 
+      const jurOutTotalR = 4 + jurOutRows.length;
       const jurOutAoa = [
         [`JURNAL PENGELUARAN KAS DAERAH JEPARA TAHUN ${yr}`],
         ['Pengurus Daerah Jepara — Catatan Belanja & Pengeluaran Operasional'],
@@ -4892,6 +5028,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       ];
       const sigJurOut = appendExcelSignatureBlock(jurOutAoa, 8);
       const wsJurOut = XLSX.utils.aoa_to_sheet(jurOutAoa);
+      if (jurOutRows.length > 0) {
+        setExcelFormulaCell(wsJurOut, jurOutTotalR, 4, `SUM(E5:E${4 + jurOutRows.length})`, totOut);
+      }
       applyProfessionalSheetStyle(wsJurOut, {
         colWidths: [6, 14, 24, 32, 18, 16, 28, 22],
         merges: [
@@ -4902,9 +5041,33 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         headerBg: '9F1239',
         centerCols: [0, 1],
         currencyCols: [4],
-        grandTotalRows: [4 + jurOutRows.length],
+        grandTotalRows: [jurOutTotalR],
         signatureStartRow: sigJurOut
       });
+
+      // Tautkan rumus lintas-sheet pada RINGKASAN KEUANGAN ke subtotal IR, Sodakoh & Jurnal
+      if (jurInRows.length > 0) {
+        setExcelFormulaCell(wsRingkas, 5, 3, `'JURNAL PEMASUKAN'!E${jurInTotalR + 1}`, totIn);
+      }
+      if (jurOutRows.length > 0) {
+        setExcelFormulaCell(wsRingkas, 6, 3, `'JURNAL PENGELUARAN'!E${jurOutTotalR + 1}`, totOut);
+      }
+      desas.forEach((d, idx) => {
+        const dIr = blankTemplate ? 0 : inList.filter(x => x.desaId === d.id && x.uraianJenis === 'IR').reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+        const dSdq = blankTemplate ? 0 : inList.filter(x => x.desaId === d.id && sdqTypes.has(x.uraianJenis)).reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+        if (desaSubtotalExcelRows[idx]) {
+          setExcelFormulaCell(wsRingkas, 11 + idx, 2, `'REKAP IR KELOMPOK'!N${desaSubtotalExcelRows[idx]}`, dIr);
+        }
+        if (sdqDesaSubtotalExcelRows[idx]) {
+          setExcelFormulaCell(wsRingkas, 11 + idx, 3, `'SODAKOH DESA'!K${sdqDesaSubtotalExcelRows[idx]}`, dSdq);
+        }
+      });
+      setExcelFormulaCell(wsRingkas, pondokIkhtisarRowIdx, 2, `'REKAP IR KELOMPOK'!N${pondokDataR + 1}`, pondokIkhtisarIr);
+
+      XLSX.utils.book_append_sheet(wb, wsRingkas, 'RINGKASAN KEUANGAN');
+      XLSX.utils.book_append_sheet(wb, wsIr, 'REKAP IR KELOMPOK');
+      XLSX.utils.book_append_sheet(wb, wsSdq, 'SODAKOH DESA');
+      XLSX.utils.book_append_sheet(wb, wsJurIn, 'JURNAL PEMASUKAN');
       XLSX.utils.book_append_sheet(wb, wsJurOut, 'JURNAL PENGELUARAN');
 
       const fileName = blankTemplate
@@ -4913,7 +5076,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       XLSX.writeFile(wb, fileName);
       showToast(
         blankTemplate
-          ? 'Template Paten Template_Sikueda.xlsx berhasil diunduh!'
+          ? 'Template Paten Template_Sikueda.xlsx dengan rumus otomatis berhasil diunduh!'
           : 'File Excel laporan berformat resmi berhasil diunduh!',
         'success'
       );
