@@ -528,8 +528,28 @@
              VIEW 2: TRANSAKSI KAS — PEMASUKAN
         ========================================================== -->
         <section id="view-pemasukan" class="view-section hidden space-y-5">
-          <div id="pemasukan-summary-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 no-print"></div>
 
+          <!-- KOTAK-KOTAK REKAP TOTAL TIAP JENIS URAIAN (KLIK KOTAK UNTUK MELIHAT CATATAN) -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800">Ringkasan Total per Jenis Uraian</h3>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 no-print">
+                  <i data-lucide="mouse-pointer-click" class="w-3 h-3"></i>
+                  Klik kotak uraian untuk melihat catatan pemasukannya
+                </span>
+              </div>
+
+              <button type="button" id="btn-reset-uraian-summary" onclick="selectUraianFromSummaryTable('ALL', false)" class="hidden px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition items-center gap-1.5 no-print">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Tampilkan Semua Uraian</span>
+              </button>
+            </div>
+
+            <div id="pemasukan-uraian-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+          </div>
+
+          <!-- FORM CATAT PEMASUKAN -->
           <div class="admin-petugas-only bg-white rounded-2xl p-5 border border-slate-200 shadow-xs no-print">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3 mb-4">
               <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -581,8 +601,19 @@
             </form>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <!-- TABEL RINCIAN CATATAN PEMASUKAN -->
+          <div id="pemasukan-records-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all">
             <div class="p-4 border-b border-slate-100 space-y-3 no-print">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-slate-900">Rincian Catatan Pemasukan</h3>
+                  <span id="pemasukan-active-filter-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <span id="pemasukan-active-filter-text">Uraian: IR</span>
+                    <button type="button" onclick="selectUraianFromSummaryTable('ALL', false)" class="ml-1 text-emerald-700 hover:text-rose-600 font-extrabold" title="Hapus Filter Uraian">×</button>
+                  </span>
+                </div>
+              </div>
+
               <div id="pemasukan-type-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
 
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1624,6 +1655,8 @@
     ];
 
     const URAIAN_PEMASUKAN_TYPES = [
+      { value: 'IR', label: 'IR (Infaq Rutin)', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-amber-200', titleColor: 'text-amber-700', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+      { value: 'IR_PONDOK', label: 'IR Pondok', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-yellow-300', titleColor: 'text-yellow-800', badgeClass: 'bg-yellow-50 text-yellow-900 border-yellow-300' },
       { value: 'JATAH RUTIN', label: 'JATAH RUTIN', group: 'Setoran Kelompok (Sodakoh Desa)', cardBorder: 'border-emerald-200', titleColor: 'text-emerald-700', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
       { value: '1/3 INFAQ JMTN', label: '1/3 INFAQ JMTN', group: 'Setoran Kelompok (Sodakoh Desa)', cardBorder: 'border-teal-200', titleColor: 'text-teal-700', badgeClass: 'bg-teal-50 text-teal-800 border-teal-200' },
       { value: 'JIMPITAN', label: 'JIMPITAN', group: 'Setoran Kelompok (Sodakoh Desa)', cardBorder: 'border-lime-200', titleColor: 'text-lime-700', badgeClass: 'bg-lime-50 text-lime-800 border-lime-200' },
@@ -1635,8 +1668,6 @@
       { value: 'DPR/KCM', label: 'DPR/KCM', group: 'Setoran Tingkat Desa (Sodakoh Desa)', cardBorder: 'border-sky-200', titleColor: 'text-sky-700', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
       { value: 'JARIYAH RUSUN', label: 'JARIYAH RUSUN', group: 'Setoran Tingkat Desa (Sodakoh Desa)', cardBorder: 'border-rose-200', titleColor: 'text-rose-700', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
       { value: 'NUANSA', label: 'NUANSA', group: 'Setoran Tingkat Desa (Sodakoh Desa)', cardBorder: 'border-fuchsia-200', titleColor: 'text-fuchsia-700', badgeClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200' },
-      { value: 'IR', label: 'IR (Infaq Rutin)', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-amber-200', titleColor: 'text-amber-700', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
-      { value: 'IR_PONDOK', label: 'IR Pondok', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-yellow-300', titleColor: 'text-yellow-800', badgeClass: 'bg-yellow-50 text-yellow-900 border-yellow-300' },
       { value: 'Sodaqoh', label: 'Sodaqoh Umum', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-slate-300', titleColor: 'text-slate-700', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' },
       { value: 'Lain-lain', label: 'Lain-lain', group: 'Infaq Rutin & Lainnya', cardBorder: 'border-zinc-300', titleColor: 'text-zinc-700', badgeClass: 'bg-zinc-100 text-zinc-800 border-zinc-300' }
     ];
@@ -2604,7 +2635,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const titles = {
         dashboard: ['Ringkasan Keuangan', 'Ikhtisar Saldo Kas, IR Kelompok & Sodaqoh Desa Jepara'],
-        pemasukan: ['Pemasukan Kas Daerah', 'Pencatatan dan riwayat seluruh setoran masuk'],
+        pemasukan: ['Pemasukan Kas Daerah', 'Ringkasan total per jenis uraian dan rincian catatan setoran masuk'],
         pengeluaran: ['Pengeluaran Kas Daerah', 'Pencatatan belanja operasional dan kegiatan daerah'],
         ir: ['Rekapitulasi IR Kelompok & Pondok', 'Rekap bulanan Januari – Desember seluruh kelompok & pondok'],
         sodaqoh: ['Laporan Sodakoh Desa', 'Rekapitulasi setoran kelompok & tingkat desa per bulan'],
@@ -2988,25 +3019,93 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     }
 
     // =========================================================================
-    // VIEW 2: PEMASUKAN KAS
+    // VIEW 2: PEMASUKAN KAS (KOTAK-KOTAK URAIAN BERSUDUT MELENGKUNG + KLIKABLE)
     // =========================================================================
     function renderPemasukanSummaryCards() {
-      const container = document.getElementById('pemasukan-summary-cards');
+      const cardsGrid = document.getElementById('pemasukan-uraian-cards');
+      const resetSummaryBtn = document.getElementById('btn-reset-uraian-summary');
+      const activeBadge = document.getElementById('pemasukan-active-filter-badge');
+      const activeBadgeText = document.getElementById('pemasukan-active-filter-text');
       const tabsContainer = document.getElementById('pemasukan-type-tabs');
       const inList = getActiveYearPemasukan();
 
-      if (container) {
-        const keyTypes = ['IR', 'JATAH RUTIN', '1/3 INFAQ JMTN', 'AGSURAN DAERAH', 'DPR/KCM'];
-        container.innerHTML = keyTypes.map(t => {
-          const meta = URAIAN_PEMASUKAN_TYPES.find(u => u.value === t) || { label: t, cardBorder: 'border-slate-200', titleColor: 'text-slate-700' };
-          const sum = inList.filter(x => x.uraianJenis === t).reduce((s, x) => s + (Number(x.nominal) || 0), 0);
-          return `
-            <div class="bg-white rounded-2xl p-3.5 border ${meta.cardBorder} shadow-2xs">
-              <p class="text-[11px] font-bold ${meta.titleColor} truncate">${escapeHtml(meta.label)}</p>
-              <p class="mt-1 text-sm font-extrabold text-slate-900 tabular-nums">${formatRupiah(sum)}</p>
+      if (cardsGrid) {
+        const typeList = [...URAIAN_PEMASUKAN_TYPES];
+        const knownVals = new Set(typeList.map(u => u.value));
+        inList.forEach(item => {
+          const v = item.uraianJenis || 'Lain-lain';
+          if (!knownVals.has(v)) {
+            knownVals.add(v);
+            typeList.push({
+              value: v,
+              label: v,
+              group: 'Lainnya',
+              cardBorder: 'border-slate-200',
+              titleColor: 'text-slate-700',
+              badgeClass: 'bg-slate-100 text-slate-800 border-slate-200'
+            });
+          }
+        });
+
+        const totalAllCount = inList.length;
+        const totalAllNominal = inList.reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+        const isAllSelected = activePemasukanTypeTab === 'ALL';
+
+        const allCardHtml = `
+          <button type="button" onclick="selectUraianFromSummaryTable('ALL', true)" class="text-left rounded-2xl p-3.5 transition-all cursor-pointer border shadow-xs flex flex-col justify-between ${isAllSelected ? 'bg-emerald-950 text-white border-emerald-950 ring-2 ring-emerald-500/40' : 'bg-white hover:bg-emerald-50/50 text-slate-900 border-emerald-200 hover:-translate-y-0.5'}" title="Klik untuk menampilkan semua catatan pemasukan">
+            <div class="flex items-center justify-between gap-1.5 w-full">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide ${isAllSelected ? 'text-emerald-300' : 'text-emerald-800'}">SEMUA URAIAN</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAllSelected ? 'bg-emerald-800 text-emerald-100' : 'bg-emerald-50 text-emerald-700'} tabular-nums">${totalAllCount} catatan</span>
             </div>
+            <p class="mt-2 text-sm sm:text-base font-extrabold tabular-nums ${isAllSelected ? 'text-white' : 'text-slate-900'}">${formatRupiah(totalAllNominal)}</p>
+            <p class="mt-1.5 text-[10px] font-semibold flex items-center justify-between ${isAllSelected ? 'text-emerald-300' : 'text-slate-400'}">
+              <span>${isAllSelected ? 'Semua catatan aktif ✓' : 'Klik lihat semua catatan →'}</span>
+            </p>
+          </button>
+        `;
+
+        const itemCardsHtml = typeList.map(u => {
+          const matching = inList.filter(x => x.uraianJenis === u.value);
+          const count = matching.length;
+          const sum = matching.reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+          const isSelected = activePemasukanTypeTab === u.value;
+
+          const cardClasses = isSelected
+            ? 'bg-emerald-50/90 border-emerald-600 ring-2 ring-emerald-500/35 shadow-sm -translate-y-0.5'
+            : `bg-white hover:bg-slate-50/90 ${u.cardBorder || 'border-slate-200'} hover:border-emerald-400 hover:-translate-y-0.5 shadow-xs`;
+
+          return `
+            <button type="button" onclick="selectUraianFromSummaryTable('${escapeHtml(u.value)}', true)" class="text-left rounded-2xl p-3.5 transition-all cursor-pointer border flex flex-col justify-between ${cardClasses}" title="Klik untuk melihat rincian catatan ${escapeHtml(u.label)}">
+              <div class="flex items-start justify-between gap-1.5 w-full">
+                <span class="text-[11px] font-extrabold uppercase tracking-wide leading-tight ${u.titleColor || 'text-slate-700'}">${escapeHtml(u.label)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 tabular-nums ${count > 0 ? 'bg-slate-100 text-slate-700' : 'bg-slate-50 text-slate-400'}">
+                  ${count > 0 ? `${count}x` : '0'}
+                </span>
+              </div>
+              <p class="mt-2 text-sm sm:text-base font-extrabold tabular-nums ${sum > 0 ? 'text-slate-900' : 'text-slate-400'}">
+                ${formatRupiah(sum)}
+              </p>
+              <p class="mt-1.5 text-[10px] font-semibold flex items-center justify-between ${isSelected ? 'text-emerald-700 font-bold' : 'text-slate-400'}">
+                <span>${isSelected ? 'Ditampilkan di bawah ✓' : 'Klik lihat catatan →'}</span>
+              </p>
+            </button>
           `;
         }).join('');
+
+        cardsGrid.innerHTML = allCardHtml + itemCardsHtml;
+      }
+
+      const isFiltered = activePemasukanTypeTab !== 'ALL';
+      if (resetSummaryBtn) {
+        resetSummaryBtn.classList.toggle('hidden', !isFiltered);
+        resetSummaryBtn.classList.toggle('inline-flex', isFiltered);
+      }
+      if (activeBadge && activeBadgeText) {
+        activeBadge.classList.toggle('hidden', !isFiltered);
+        if (isFiltered) {
+          const foundMeta = URAIAN_PEMASUKAN_TYPES.find(u => u.value === activePemasukanTypeTab);
+          activeBadgeText.textContent = `Filter Uraian: ${foundMeta ? foundMeta.label : activePemasukanTypeTab}`;
+        }
       }
 
       if (tabsContainer) {
@@ -3025,10 +3124,27 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       }
     }
 
+    function selectUraianFromSummaryTable(val, scrollToRecords = true) {
+      activePemasukanTypeTab = val;
+      renderPemasukanSummaryCards();
+      renderPemasukanTable();
+      if (window.lucide) lucide.createIcons();
+
+      if (scrollToRecords) {
+        const recordsCard = document.getElementById('pemasukan-records-card');
+        if (recordsCard) {
+          recordsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          recordsCard.classList.add('ring-2', 'ring-emerald-500');
+          setTimeout(() => recordsCard.classList.remove('ring-2', 'ring-emerald-500'), 1400);
+        }
+      }
+    }
+
     function setPemasukanTypeTab(val) {
       activePemasukanTypeTab = val;
       renderPemasukanSummaryCards();
       renderPemasukanTable();
+      if (window.lucide) lucide.createIcons();
     }
 
     async function submitPemasukan(e) {
@@ -5446,6 +5562,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       submitPemasukan,
       deletePemasukan,
       setPemasukanTypeTab,
+      selectUraianFromSummaryTable,
       renderPemasukanTable,
       submitPengeluaran,
       deletePengeluaran,
