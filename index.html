@@ -360,7 +360,7 @@
               <select id="dashboard-month-selector" onchange="changeDashboardMonth(this.value)" class="bg-transparent text-xs font-bold text-emerald-900 focus:outline-none cursor-pointer"></select>
             </div>
 
-            <label class="admin-petugas-only px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer" title="Impor satu file Excel untuk otomatis memperbarui Pemasukan, Pengeluaran, IR Kelompok & Sodaqoh Desa">
+            <label id="header-import-all-btn" class="admin-petugas-only px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer" title="Impor satu file Excel untuk otomatis memperbarui Pemasukan, Pengeluaran, IR Kelompok & Sodaqoh Desa">
               <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-700"></i>
               <span>Impor .xlsx</span>
               <input type="file" accept=".xlsx,.xls" onchange="importUnifiedExcel(event)" class="hidden" />
@@ -371,7 +371,7 @@
               <span class="hidden sm:inline">Cetak</span>
             </button>
 
-            <button onclick="exportToExcelTemplate(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5" title="Unduh Excel Laporan Terisi">
+            <button id="header-export-all-btn" onclick="exportToExcelTemplate(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5" title="Unduh Excel Laporan Terisi">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Ekspor .xlsx</span>
             </button>
@@ -790,8 +790,21 @@
               </div>
               <p class="text-xs text-slate-500 mt-0.5">Klik langsung pada kolom angka bulan untuk memperbaiki nominal, atau otomatis dari <strong>Pemasukan</strong> &amp; <strong>Impor .xlsx</strong></p>
             </div>
-            <div class="admin-petugas-only flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="goToPemasukanWithType('IR')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="downloadIrExcelTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5" title="Unduh Template Excel Khusus Rekap IR Kelompok">
+                <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>Template IR .xlsx</span>
+              </button>
+              <label class="admin-petugas-only px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="Impor Excel Rekap IR Kelompok yang sudah diedit">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>Impor IR .xlsx</span>
+                <input type="file" accept=".xlsx,.xls" onchange="importIrOnlyFromExcel(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="exportIrToExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5" title="Ekspor Tabel Rekap IR Kelompok (Dapat Diedit)">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Ekspor IR .xlsx</span>
+              </button>
+              <button type="button" onclick="goToPemasukanWithType('IR')" class="admin-petugas-only px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                 <span>Catat Pemasukan IR</span>
               </button>
@@ -896,8 +909,21 @@
               </div>
             </div>
 
-            <div class="admin-petugas-only flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="goToPemasukanWithType('JATAH RUTIN')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="downloadSdqExcelTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5" title="Unduh Template Excel Khusus Sodakoh Desa">
+                <i data-lucide="file-down" class="w-3.5 h-3.5 text-sky-700"></i>
+                <span>Template Sodakoh .xlsx</span>
+              </button>
+              <label class="admin-petugas-only px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="Impor Excel Sodakoh Desa yang sudah diedit">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-700"></i>
+                <span>Impor Sodakoh .xlsx</span>
+                <input type="file" accept=".xlsx,.xls" onchange="importSodaqohOnlyFromExcel(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="exportSodaqohToExcel()" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5" title="Ekspor Hanya Tabel Sodakoh Desa (Dapat Diedit)">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Ekspor Sodakoh .xlsx</span>
+              </button>
+              <button type="button" onclick="goToPemasukanWithType('JATAH RUTIN')" class="admin-petugas-only px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                 <span>Catat Setoran Sodakoh</span>
               </button>
@@ -1203,7 +1229,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
                 <label for="set-saldo-awal" class="block text-xs font-semibold text-slate-700 mb-1">Saldo Awal Tahun (Rp)</label>
-                <input type="number" id="set-saldo-awal" min="0" step="any" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums" />
+                <input type="number" id="set-saldo-awal" step="any" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl tabular-nums" />
+                <p id="set-saldo-awal-hint" class="text-[10px] text-slate-500 mt-1"></p>
               </div>
               <div>
                 <label for="set-ketua" class="block text-xs font-semibold text-slate-700 mb-1">Nama Ketua Daerah</label>
@@ -1602,6 +1629,41 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI PERIODE IMPOR EXCEL (PROTEKSI DATA TAHUN/BULAN SEBELUMNYA) -->
+  <div id="import-period-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[1px]">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-emerald-200 overflow-hidden fade-in">
+      <div class="bg-emerald-950 text-white px-5 py-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="calendar-check-2" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div>
+          <h4 id="import-period-modal-title" class="text-sm font-extrabold">Konfirmasi Periode Impor Excel</h4>
+          <p class="text-[11px] text-emerald-200/90">Proteksi data tahun &amp; bulan sebelumnya</p>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <p id="import-period-modal-message" class="text-slate-700 leading-relaxed"></p>
+
+        <div class="space-y-2">
+          <button type="button" id="import-period-btn-active" onclick="closeImportPeriodModal('ACTIVE')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition text-left flex items-center justify-between gap-2">
+            <span id="import-period-btn-active-text">Impor ke Tahun Aktif</span>
+            <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
+          </button>
+
+          <button type="button" id="import-period-btn-file" onclick="closeImportPeriodModal('FILE')" class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold transition text-left flex items-center justify-between gap-2">
+            <span id="import-period-btn-file-text">Update Sesuai Periode File</span>
+            <i data-lucide="archive" class="w-4 h-4 flex-shrink-0 text-amber-700"></i>
+          </button>
+
+          <button type="button" onclick="closeImportPeriodModal('CANCEL')" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
 
@@ -1796,7 +1858,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     let cashChartInstance = null;
     let desaChartInstance = null;
     let pendingConfirmCallback = null;
-
+    let pendingImportPeriodResolver = null;
     let supabaseClient = null;
     let realtimeChannel = null;
     let fallbackPollTimer = null;
@@ -2177,6 +2239,36 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const modal = document.getElementById('custom-confirm-modal');
       if (modal) modal.classList.add('hidden');
       pendingConfirmCallback = null;
+    }
+
+    function promptImportPeriodChoice({ title, message, activeLabel, fileLabel }) {
+      const modal = document.getElementById('import-period-modal');
+      const titleEl = document.getElementById('import-period-modal-title');
+      const msgEl = document.getElementById('import-period-modal-message');
+      const activeTextEl = document.getElementById('import-period-btn-active-text');
+      const fileTextEl = document.getElementById('import-period-btn-file-text');
+
+      if (!modal) return Promise.resolve('ACTIVE');
+
+      if (titleEl) titleEl.textContent = title || 'Konfirmasi Periode Impor Excel';
+      if (msgEl) msgEl.textContent = message || '';
+      if (activeTextEl) activeTextEl.textContent = activeLabel || 'Impor ke Periode Aktif';
+      if (fileTextEl) fileTextEl.textContent = fileLabel || 'Impor Sesuai Periode File';
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+
+      return new Promise(resolve => {
+        pendingImportPeriodResolver = resolve;
+      });
+    }
+
+    function closeImportPeriodModal(choice = 'CANCEL') {
+      const modal = document.getElementById('import-period-modal');
+      if (modal) modal.classList.add('hidden');
+      const resolver = pendingImportPeriodResolver;
+      pendingImportPeriodResolver = null;
+      if (typeof resolver === 'function') resolver(choice);
     }
 
     function startLiveClock() {
@@ -2574,11 +2666,26 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         } catch (e) {}
 
         enterAuthenticatedApp();
-        showToast(`Selamat datang, ${currentUser.nama}!`, 'success');
+        showToast(`Selamat datang, ${currentUser.nama || currentUser.username}!`, 'success');
+      } catch (err) {
+        console.error('Gagal proses login:', err);
+        if (errText) errText.textContent = 'Terjadi gangguan saat memverifikasi akun. Coba lagi.';
+        if (errBox) errBox.classList.remove('hidden');
       } finally {
         if (submitBtn) submitBtn.disabled = false;
         if (submitText) submitText.textContent = 'Masuk ke Sistem';
       }
+    }
+
+    function updateHeaderDashboardOnlyControls() {
+      const isDash = activeView === 'dashboard';
+      const canEdit = canModifyData();
+      const dashMonthWrap = document.getElementById('dashboard-month-wrapper');
+      const importAllBtn = document.getElementById('header-import-all-btn');
+      const exportAllBtn = document.getElementById('header-export-all-btn');
+      if (dashMonthWrap) dashMonthWrap.classList.toggle('hidden', !isDash);
+      if (importAllBtn) importAllBtn.classList.toggle('hidden', !isDash || !canEdit);
+      if (exportAllBtn) exportAllBtn.classList.toggle('hidden', !isDash);
     }
 
     function applyRoleBasedUI() {
@@ -2592,6 +2699,9 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       document.querySelectorAll('.admin-only').forEach(el => {
         el.classList.toggle('hidden', !isAdm);
       });
+
+      // Pastikan kontrol filter bulan & impor/ekspor keseluruhan di header hanya muncul di Ringkasan Keuangan
+      updateHeaderDashboardOnlyControls();
 
       const viewerBanner = document.getElementById('viewer-readonly-banner');
       if (viewerBanner) viewerBanner.classList.toggle('hidden', !viewer);
@@ -2721,9 +2831,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (subEl) subEl.textContent = meta.subtitle;
       if (printTitleEl) printTitleEl.textContent = meta.title.toUpperCase() + ' DAERAH JEPARA';
 
-      // Tampilkan dropdown filter Bulan hanya pada halaman Ringkasan Keuangan
-      const dashMonthWrap = document.getElementById('dashboard-month-wrapper');
-      if (dashMonthWrap) dashMonthWrap.classList.toggle('hidden', view !== 'dashboard');
+      // Tampilkan dropdown filter Bulan & menu impor/ekspor keseluruhan hanya pada halaman Ringkasan Keuangan
+      updateHeaderDashboardOnlyControls();
 
       if (view === 'dashboard') renderDashboard();
       if (view === 'pemasukan') {
@@ -2927,6 +3036,76 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       return Boolean(it && (isSdqGroupType(it.uraianJenis) || isSdqDesaType(it.uraianJenis)));
     }
 
+    // Menghitung saldo awal efektif suatu tahun secara otomatis dari sisa saldo akhir tahun sebelumnya
+    // sehingga data tahun sebelumnya tetap utuh dan saldonya terintegrasi tanpa input ganda.
+    function getEffectiveYearSaldoAwal(yr = appState ? appState.activeYear : CURRENT_REAL_YEAR) {
+      const targetYrStr = String(yr);
+      const targetYrNum = parseInt(targetYrStr, 10);
+      if (!appState || Number.isNaN(targetYrNum)) {
+        return { saldoAwal: 0, isAutoCarryOver: false, fromYear: null, baseYear: targetYrStr };
+      }
+
+      const manualMap = appState.yearSaldoAwal || {};
+      const yearInTotals = new Map();
+      const yearOutTotals = new Map();
+      const activePriorYears = new Set();
+
+      Object.keys(manualMap).forEach(y => {
+        const yNum = parseInt(y, 10);
+        if (!Number.isNaN(yNum) && yNum < targetYrNum && (Number(manualMap[y]) || 0) !== 0) {
+          activePriorYears.add(yNum);
+        }
+      });
+
+      (appState.pemasukan || []).forEach(it => {
+        const yStr = String(it.tahun || (it.tanggal || '').slice(0, 4));
+        const yNum = parseInt(yStr, 10);
+        if (!Number.isNaN(yNum) && yNum < targetYrNum) {
+          activePriorYears.add(yNum);
+          yearInTotals.set(yNum, (yearInTotals.get(yNum) || 0) + (Number(it.nominal) || 0));
+        }
+      });
+
+      (appState.pengeluaran || []).forEach(it => {
+        const yStr = String(it.tahun || (it.tanggal || '').slice(0, 4));
+        const yNum = parseInt(yStr, 10);
+        if (!Number.isNaN(yNum) && yNum < targetYrNum) {
+          activePriorYears.add(yNum);
+          yearOutTotals.set(yNum, (yearOutTotals.get(yNum) || 0) + (Number(it.nominal) || 0));
+        }
+      });
+
+      if (activePriorYears.size === 0) {
+        return {
+          saldoAwal: Number(manualMap[targetYrStr] || 0),
+          isAutoCarryOver: false,
+          fromYear: null,
+          baseYear: targetYrStr
+        };
+      }
+
+      const sortedPrior = Array.from(activePriorYears).sort((a, b) => a - b);
+      const earliestYr = sortedPrior[0];
+      let running = Number(manualMap[String(earliestYr)] || 0);
+      let latestSourceYr = earliestYr;
+
+      for (let y = earliestYr; y < targetYrNum; y++) {
+        const yIn = yearInTotals.get(y) || 0;
+        const yOut = yearOutTotals.get(y) || 0;
+        if (y === earliestYr || yIn > 0 || yOut > 0 || (Number(manualMap[String(y)]) || 0) !== 0) {
+          latestSourceYr = y;
+        }
+        running = running + yIn - yOut;
+      }
+
+      return {
+        saldoAwal: running,
+        isAutoCarryOver: true,
+        fromYear: String(latestSourceYr),
+        baseYear: String(earliestYr)
+      };
+    }
+
     function updatePrintMetadata() {
       const yr = appState ? appState.activeYear : CURRENT_REAL_YEAR;
       const periodEl = document.getElementById('print-report-period');
@@ -2985,7 +3164,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const yr = String(appState.activeYear);
       const yearIn = getYearPemasukan(yr);
       const yearOut = getYearPengeluaran(yr);
-      const baseSaldoAwal = Number((appState.yearSaldoAwal || {})[yr] || 0);
+      const saldoInfo = getEffectiveYearSaldoAwal(yr);
+      const baseSaldoAwal = saldoInfo.saldoAwal;
 
       const isSingleMonth = selectedDashboardMonth !== 'ALL';
       const targetMonth = isSingleMonth ? parseInt(selectedDashboardMonth, 10) : -1;
@@ -3016,12 +3196,20 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (isSingleMonth) {
         const mLabel = MONTHS_SHORT[targetMonth] || '';
         if (lblSaldoAwal) lblSaldoAwal.textContent = `Saldo Awal ${mLabel} ${yr}`;
-        if (subSaldoAwal) subSaldoAwal.textContent = 'Saldo awal tahun + mutasi s.d. bulan sebelumnya';
+        if (subSaldoAwal) {
+          subSaldoAwal.textContent = saldoInfo.isAutoCarryOver
+            ? `Sisa saldo ${saldoInfo.fromYear} + mutasi s.d. bulan sebelumnya`
+            : 'Saldo awal tahun + mutasi s.d. bulan sebelumnya';
+        }
         if (subIn) subIn.textContent = `Pemasukan bulan ${MONTHS_FULL[targetMonth] || ''}`;
         if (subOut) subOut.textContent = `Pengeluaran bulan ${MONTHS_FULL[targetMonth] || ''}`;
       } else {
         if (lblSaldoAwal) lblSaldoAwal.textContent = 'Saldo Awal Tahun';
-        if (subSaldoAwal) subSaldoAwal.textContent = 'Saldo pembuka kas daerah';
+        if (subSaldoAwal) {
+          subSaldoAwal.textContent = saldoInfo.isAutoCarryOver
+            ? `Otomatis dari sisa saldo akhir tahun ${saldoInfo.fromYear}`
+            : 'Saldo pembuka kas daerah';
+        }
         if (subIn) subIn.textContent = 'Akumulasi seluruh pemasukan';
         if (subOut) subOut.textContent = 'Akumulasi belanja & operasional';
       }
@@ -4231,11 +4419,24 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (!appState) return;
       const yr = String(appState.activeYear);
       const s = appState.settings || {};
+      const saldoInfo = getEffectiveYearSaldoAwal(yr);
       const saEl = document.getElementById('set-saldo-awal');
+      const saHintEl = document.getElementById('set-saldo-awal-hint');
       const kEl = document.getElementById('set-ketua');
       const skEl = document.getElementById('set-sekretaris');
       const bEl = document.getElementById('set-bendahara');
-      if (saEl) saEl.value = String(Number((appState.yearSaldoAwal || {})[yr] || 0));
+      if (saEl) {
+        saEl.value = String(saldoInfo.saldoAwal);
+        saEl.readOnly = saldoInfo.isAutoCarryOver;
+        saEl.classList.toggle('bg-slate-100', saldoInfo.isAutoCarryOver);
+        saEl.classList.toggle('text-emerald-800', saldoInfo.isAutoCarryOver);
+        saEl.classList.toggle('cursor-not-allowed', saldoInfo.isAutoCarryOver);
+      }
+      if (saHintEl) {
+        saHintEl.textContent = saldoInfo.isAutoCarryOver
+          ? `Otomatis dari sisa saldo akhir tahun ${saldoInfo.fromYear}. Ubah saldo pembuka pada tahun ${saldoInfo.baseYear} jika diperlukan.`
+          : `Saldo pembuka awal tahun ${yr}.`;
+      }
       if (kEl) kEl.value = s.ketua || '';
       if (skEl) skEl.value = s.sekretaris || '';
       if (bEl) bEl.value = s.bendahara || '';
@@ -4272,7 +4473,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     async function saveMasterSettings() {
       if (!canModifyData()) return;
       const yr = String(appState.activeYear);
-      appState.yearSaldoAwal[yr] = Math.max(0, parseFloat(document.getElementById('set-saldo-awal').value) || 0);
+      const saldoInfo = getEffectiveYearSaldoAwal(yr);
+      if (!saldoInfo.isAutoCarryOver) {
+        appState.yearSaldoAwal[yr] = Math.max(0, parseFloat(document.getElementById('set-saldo-awal').value) || 0);
+      }
       appState.settings.ketua = (document.getElementById('set-ketua').value || '').trim();
       appState.settings.sekretaris = (document.getElementById('set-sekretaris').value || '').trim();
       appState.settings.bendahara = (document.getElementById('set-bendahara').value || '').trim();
@@ -4674,7 +4878,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         const sdqMonthIdx = Math.max(0, Math.min(11, parseInt(selectedSdqMonth, 10) || 0));
         const yearIn = isBlankTemplate ? [] : getYearPemasukan(yr).slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
         const yearOut = isBlankTemplate ? [] : getYearPengeluaran(yr).slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
-        const saldoAwal = isBlankTemplate ? 0 : Number((appState.yearSaldoAwal || {})[yr] || 0);
+        const saldoInfo = isBlankTemplate ? { saldoAwal: 0, isAutoCarryOver: false, fromYear: null } : getEffectiveYearSaldoAwal(yr);
+        const saldoAwal = saldoInfo.saldoAwal;
 
         const inDataStartExcelRow = 6; // 0-indexed row 5
         const inRowCount = isBlankTemplate ? 100 : Math.max(25, yearIn.length + 10);
@@ -4702,7 +4907,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         shIn.merge(0, 0, 0, 8);
         shIn.setCell(1, 0, 'Pengurus Daerah Jepara — Catatan Pemasukan Terintegrasi ke Ringkasan, Rekap IR & Sodakoh Desa', xlStyle({ bg: XL_THEME.emeraldSoft, color: XL_THEME.emeraldDark, italic: true, sz: 9.5, align: 'center' }));
         shIn.merge(1, 0, 1, 8);
-        shIn.setCell(2, 0, 'Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. 2026-01-15). Jangan ubah urutan kolom agar impor ulang 100% akurat.', xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
+        shIn.setCell(2, 0, `Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. ${yr}-01-15). Jangan ubah urutan kolom agar impor ulang 100% akurat.`, xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
         shIn.merge(2, 0, 2, 8);
 
         ['NO', 'TANGGAL', 'SUMBER PEMASUKAN', 'JENIS URAIAN', 'NOMINAL (Rp)', 'NO. BUKTI', 'KETERANGAN', 'DESA ID', 'KELOMPOK ID'].forEach((h, c) => {
@@ -4759,7 +4964,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         shOut.merge(0, 0, 0, 6);
         shOut.setCell(1, 0, 'Pengurus Daerah Jepara — Catatan Belanja Operasional, Pembangunan, Kegiatan & Sosial', xlStyle({ bg: XL_THEME.roseSoft, color: XL_THEME.roseDark, italic: true, sz: 9.5, align: 'center' }));
         shOut.merge(1, 0, 1, 6);
-        shOut.setCell(2, 0, 'Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. 2026-01-20). Kolom NOMINAL hanya diisi angka rupiah.', xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
+        shOut.setCell(2, 0, `Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. ${yr}-01-20). Kolom NOMINAL hanya diisi angka rupiah.`, xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
         shOut.merge(2, 0, 2, 6);
 
         ['NO', 'TANGGAL', 'KATEGORI ANGGARAN', 'URAIAN PENGELUARAN', 'NOMINAL (Rp)', 'NO. BUKTI', 'KETERANGAN / PENERIMA'].forEach((h, c) => {
@@ -5089,7 +5294,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         shSum.merge(3, 0, 3, 6);
 
         const kpiRows = [
-          { lbl: 'Saldo Awal Tahun', val: saldoAwal, f: null, color: XL_THEME.text, bg: XL_THEME.white },
+          { lbl: saldoInfo.isAutoCarryOver ? `Saldo Awal Tahun (Sisa Saldo ${saldoInfo.fromYear})` : 'Saldo Awal Tahun', val: saldoAwal, f: null, color: XL_THEME.text, bg: XL_THEME.white },
           { lbl: 'Total Pemasukan Kas', val: totalInVal, f: `SUM(${inAmtRng})`, color: XL_THEME.emeraldMed, bg: XL_THEME.emeraldSoft },
           { lbl: 'Total Pengeluaran Kas', val: totalOutVal, f: `SUM(${outAmtRng})`, color: XL_THEME.roseDark, bg: XL_THEME.roseSoft },
           { lbl: 'Saldo Akhir Kas Daerah', val: saldoAwal + totalInVal - totalOutVal, f: 'E5+E6-E7', color: XL_THEME.emeraldDark, bg: XL_THEME.emeraldTint },
@@ -5168,73 +5373,764 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     }
 
     // =========================================================================
+    // EKSPOR, TEMPLATE & IMPOR EXCEL KHUSUS REKAP IR KELOMPOK (DAPAT DIEDIT)
+    // =========================================================================
+    function buildAndDownloadIrWorkbook(isBlankTemplate = false) {
+      if (!window.XLSX) {
+        showToast('Pustaka Excel belum selesai dimuat. Coba beberapa saat lagi.', 'warning');
+        return;
+      }
+      try {
+        const yr = String(appState.activeYear);
+        const yearIn = isBlankTemplate ? [] : getYearPemasukan(yr);
+        const b = xlBorder(XL_THEME.borderLight, 'thin');
+        const bDark = xlBorder(XL_THEME.borderDark, 'thin');
+
+        const shIr = createExcelSheetBuilder();
+        shIr.setColWidths([24, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 15]);
+        shIr.setRowHeight(0, 28);
+        shIr.setRowHeight(1, 18);
+        shIr.setRowHeight(2, 16);
+        shIr.setRowHeight(3, 24);
+
+        const titlePrefix = isBlankTemplate ? 'TEMPLATE ' : '';
+        shIr.setCell(0, 0, `${titlePrefix}REKAPITULASI IR KELOMPOK-KELOMPOK TAHUN ${yr}`, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 13, align: 'center' }));
+        shIr.merge(0, 0, 0, 13);
+        shIr.setCell(1, 0, 'Pengurus Daerah Jepara — Rekapitulasi 12 Bulan (Kelompok & Pondok)', xlStyle({ bg: XL_THEME.emeraldSoft, color: XL_THEME.emeraldDark, italic: true, sz: 9.5, align: 'center' }));
+        shIr.merge(1, 0, 1, 13);
+        // Hindari menulis angka tahun/bulan di baris petunjuk agar parser tetap membaca periode dari judul utama
+        shIr.setCell(2, 0, 'Petunjuk: Edit langsung angka pada kolom bulan. Kosongkan atau isi 0 untuk menghapus, lalu impor kembali pada halaman Rekap IR Kelompok.', xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
+        shIr.merge(2, 0, 2, 13);
+
+        ['KELOMPOK', ...MONTHS_SHORT.map(m => m.toUpperCase()), 'TOTAL'].forEach((h, c) => {
+          shIr.setCell(3, c, h, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 9.5, align: c === 0 ? 'left' : 'center', border: bDark }));
+        });
+
+        let rIr = 4;
+        const subtotalRowsIr = [];
+        const grandKlpIrMonths = Array(12).fill(0);
+
+        // Tabel 1: Kelompok per Desa (sel angka berupa nilai numerik langsung agar bebas diedit)
+        (appState.desas || []).forEach(d => {
+          shIr.setRowHeight(rIr, 20);
+          shIr.setCell(rIr, 0, `DESA ${d.nama.toUpperCase()}`, xlStyle({ bg: XL_THEME.emeraldSoft, color: XL_THEME.emeraldDark, bold: true, sz: 9.5, border: b }));
+          shIr.merge(rIr, 0, rIr, 13);
+          rIr++;
+
+          const desaStartExcelRow = rIr + 1;
+          const desaSubMonths = Array(12).fill(0);
+
+          (d.kelompoks || []).forEach((k, kIdx) => {
+            const bg = kIdx % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+            shIr.setRowHeight(rIr, 18);
+            shIr.setCell(rIr, 0, k.nama, xlStyle({ bg, bold: true, sz: 9.5, border: b }));
+            let rowSum = 0;
+
+            for (let m = 0; m < 12; m++) {
+              const cachedVal = yearIn
+                .filter(it => isKelompokIrItem(it) && getItemMonthIdx(it) === m && resolveImportedPemasukanTarget(it.sumber, it.desaId, it.kelompokId).kelompokId === k.id)
+                .reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+              desaSubMonths[m] += cachedVal;
+              grandKlpIrMonths[m] += cachedVal;
+              rowSum += cachedVal;
+              shIr.setCell(rIr, 1 + m, cachedVal > 0 ? cachedVal : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+            }
+            const xlRowNum = rIr + 1;
+            shIr.setCell(rIr, 13, rowSum, xlStyle({ bg: XL_THEME.emeraldSoft, bold: true, align: 'right', sz: 9.5, color: XL_THEME.emeraldDark, border: b, numFmt: XL_FMT_NUM }), { f: `SUM(B${xlRowNum}:M${xlRowNum})` });
+            rIr++;
+          });
+
+          const desaEndExcelRow = Math.max(desaStartExcelRow, rIr);
+          shIr.setRowHeight(rIr, 19);
+          shIr.setCell(rIr, 0, `SUBTOTAL DESA ${d.nama.toUpperCase()}`, xlStyle({ bg: XL_THEME.slateSoft, bold: true, sz: 9, border: bDark }));
+          let subTotalSum = 0;
+          for (let m = 0; m < 12; m++) {
+            const colLetter = XLSX.utils.encode_col(1 + m);
+            subTotalSum += desaSubMonths[m];
+            const extra = (d.kelompoks || []).length ? { f: `SUM(${colLetter}${desaStartExcelRow}:${colLetter}${desaEndExcelRow})` } : {};
+            shIr.setCell(rIr, 1 + m, desaSubMonths[m], xlStyle({ bg: XL_THEME.slateSoft, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), extra);
+          }
+          shIr.setCell(rIr, 13, subTotalSum, xlStyle({ bg: XL_THEME.slateSoft, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(B${rIr + 1}:M${rIr + 1})` });
+          subtotalRowsIr.push(rIr + 1);
+          rIr++;
+        });
+
+        const totalKlpIrExcelRow = rIr + 1;
+        shIr.setRowHeight(rIr, 22);
+        shIr.setCell(rIr, 0, 'TOTAL IR KELOMPOK', xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 9.5, border: bDark }));
+        let totKlpIrVal = 0;
+        for (let m = 0; m < 12; m++) {
+          const colLetter = XLSX.utils.encode_col(1 + m);
+          totKlpIrVal += grandKlpIrMonths[m];
+          const sumExpr = subtotalRowsIr.length ? subtotalRowsIr.map(sr => `${colLetter}${sr}`).join('+') : '0';
+          shIr.setCell(rIr, 1 + m, grandKlpIrMonths[m], xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), { f: sumExpr });
+        }
+        shIr.setCell(rIr, 13, totKlpIrVal, xlStyle({ bg: XL_THEME.emeraldMed, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(B${totalKlpIrExcelRow}:M${totalKlpIrExcelRow})` });
+        rIr += 2;
+
+        // Tabel 2: Rekapitulasi IR Pondok (sel angka editable langsung)
+        shIr.setRowHeight(rIr, 20);
+        shIr.setCell(rIr, 0, 'REKAPITULASI IR PONDOK', xlStyle({ bg: XL_THEME.amberTint, color: XL_THEME.amberDark, bold: true, sz: 10, border: b }));
+        shIr.merge(rIr, 0, rIr, 13);
+        rIr++;
+
+        ['PONDOK', ...MONTHS_SHORT.map(m => m.toUpperCase()), 'TOTAL'].forEach((h, c) => {
+          shIr.setCell(rIr, c, h, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, sz: 9.5, align: c === 0 ? 'left' : 'center', border: bDark }));
+        });
+        rIr++;
+
+        const pondokExcelRow = rIr + 1;
+        const pondokIrMonths = Array(12).fill(0);
+        shIr.setRowHeight(rIr, 20);
+        shIr.setCell(rIr, 0, 'Pondok', xlStyle({ bg: XL_THEME.white, bold: true, sz: 9.5, color: XL_THEME.amberDark, border: b }));
+        let totPondokVal = 0;
+        for (let m = 0; m < 12; m++) {
+          const cachedVal = yearIn
+            .filter(it => isPondokIrItem(it) && getItemMonthIdx(it) === m)
+            .reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+          pondokIrMonths[m] = cachedVal;
+          totPondokVal += cachedVal;
+          shIr.setCell(rIr, 1 + m, cachedVal > 0 ? cachedVal : '', xlStyle({ bg: XL_THEME.white, bold: true, align: 'right', sz: 9, color: XL_THEME.amberDark, border: b, numFmt: XL_FMT_NUM }));
+        }
+        shIr.setCell(rIr, 13, totPondokVal, xlStyle({ bg: XL_THEME.amberSoft, bold: true, align: 'right', sz: 9.5, color: XL_THEME.amberDark, border: b, numFmt: XL_FMT_NUM }), { f: `SUM(B${pondokExcelRow}:M${pondokExcelRow})` });
+        rIr++;
+
+        shIr.setRowHeight(rIr, 22);
+        shIr.setCell(rIr, 0, 'TOTAL KESELURUHAN (KLP + PONDOK)', xlStyle({ bg: XL_THEME.slateDark, color: XL_THEME.white, bold: true, sz: 9, border: bDark }));
+        for (let m = 0; m < 12; m++) {
+          const colLetter = XLSX.utils.encode_col(1 + m);
+          shIr.setCell(rIr, 1 + m, grandKlpIrMonths[m] + pondokIrMonths[m], xlStyle({ bg: XL_THEME.slateDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), { f: `${colLetter}${totalKlpIrExcelRow}+${colLetter}${pondokExcelRow}` });
+        }
+        shIr.setCell(rIr, 13, totKlpIrVal + totPondokVal, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `N${totalKlpIrExcelRow}+N${pondokExcelRow}` });
+        rIr += 2;
+        appendExcelSignatureBlock(shIr, rIr, 14);
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, shIr.toWorksheet(), 'REKAP IR KELOMPOK');
+        const fileName = isBlankTemplate
+          ? `Template_Rekap_IR_Kelompok_${yr}.xlsx`
+          : `Rekap_IR_Kelompok_${yr}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`Berhasil mengunduh ${fileName}!`, 'success');
+      } catch (err) {
+        console.error('Gagal ekspor Excel Rekap IR:', err);
+        showToast('Gagal membuat file Excel Rekap IR Kelompok.', 'error');
+      }
+    }
+
+    function downloadIrExcelTemplate() {
+      buildAndDownloadIrWorkbook(true);
+    }
+
+    function exportIrToExcel() {
+      buildAndDownloadIrWorkbook(false);
+    }
+
+    function importIrOnlyFromExcel(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || !canModifyData() || !window.XLSX) return;
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheetIr = findExcelSheet(wb, ['REKAP IR KELOMPOK', 'REKAP IR', 'IR KELOMPOK']) || wb.Sheets[wb.SheetNames[0]];
+          if (!sheetIr) {
+            showToast('Lembar kerja Rekap IR Kelompok tidak ditemukan.', 'warning');
+            return;
+          }
+
+          const isBlankIrTemplate = isStandaloneTemplateSheet(sheetIr);
+          const activeYr = String(appState.activeYear);
+          const parsedIr = parseRekapIrSheet(sheetIr, activeYr);
+          if (!parsedIr.cells.length) {
+            showToast('Tidak ditemukan tabel Rekap IR Kelompok yang valid pada file Excel.', 'warning');
+            return;
+          }
+
+          let targetCells = parsedIr.cells;
+          let allowYearSwitch = false;
+          let skipBlankCells = false;
+
+          if (parsedIr.year !== activeYr && parsedIr.cells.some(c => c.nominal > 0 || c.isExplicitZero || !c.isBlank)) {
+            const choice = await promptImportPeriodChoice({
+              title: 'Tahun File Rekap IR Berbeda',
+              message: `File Excel Rekap IR terdeteksi untuk tahun ${parsedIr.year}, sedangkan Tahun Aktif aplikasi adalah ${activeYr}. Pilih mengimpor ke tahun ${activeYr} agar data tahun ${parsedIr.year} tetap terkunci dan tidak berubah.`,
+              activeLabel: `Impor ke Tahun ${activeYr} (Data ${parsedIr.year} Aman)`,
+              fileLabel: `Update Arsip Tahun ${parsedIr.year}`
+            });
+            if (choice === 'CANCEL') return;
+            if (choice === 'ACTIVE') {
+              targetCells = remapMatrixCellsPeriod(parsedIr.cells, activeYr, null);
+              skipBlankCells = true;
+            } else {
+              allowYearSwitch = true;
+            }
+          }
+
+          const oldSlotTotals = buildPemasukanSlotTotals(appState.pemasukan);
+          const originalExistingIds = new Set((appState.pemasukan || []).map(x => x.id));
+          const mxRes = reconcileMatrixCellsImport(
+            targetCells,
+            oldSlotTotals,
+            originalExistingIds,
+            { toUpsert: [], toDeleteIds: [] },
+            {
+              hasSheetIn: false,
+              isBlankTemplateFile: isBlankIrTemplate,
+              allowBlankDelete: !isBlankIrTemplate && !skipBlankCells,
+              skipBlankCells
+            }
+          );
+
+          const totalChanged = mxRes.matrixInserted + mxRes.matrixUpdated + mxRes.matrixDeleted;
+          if (totalChanged === 0) {
+            showToast(
+              mxRes.matrixUnchanged > 0
+                ? 'Tidak ada perubahan baru pada Rekap IR (data sudah sesuai).'
+                : 'Tidak ditemukan perubahan data baru pada file Excel Rekap IR.',
+              'info'
+            );
+            return;
+          }
+
+          if (allowYearSwitch && mxRes.changedYears.size > 0 && !mxRes.changedYears.has(activeYr)) {
+            appState.activeYear = Array.from(mxRes.changedYears)[0];
+          }
+
+          saveAppStateLocalOnly();
+          lastKnownStateSignature = computeStateSignature();
+          refreshAllUI();
+
+          const parts = [];
+          if (mxRes.matrixUpdated) parts.push(`${mxRes.matrixUpdated} diperbarui`);
+          if (mxRes.matrixInserted) parts.push(`${mxRes.matrixInserted} baru`);
+          if (mxRes.matrixDeleted) parts.push(`${mxRes.matrixDeleted} dihapus`);
+          if (mxRes.matrixUnchanged) parts.push(`${mxRes.matrixUnchanged} tetap`);
+          showToast(`Impor Rekap IR berhasil: ${parts.join(', ')}.`, 'success');
+
+          beginCloudWrite();
+          try {
+            if (mxRes.toDeleteIds.length) await deletePemasukanFromSupabase(mxRes.toDeleteIds, true);
+            if (mxRes.toUpsert.length) await upsertPemasukanToSupabase(mxRes.toUpsert, true);
+            hasUnsyncedLocalChanges = false;
+            const lastSyncText = document.getElementById('cloud-last-sync-text');
+            if (lastSyncText) {
+              lastSyncText.textContent = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID') + ' WIB';
+            }
+          } catch (syncErr) {
+            hasUnsyncedLocalChanges = true;
+            console.warn('Gagal menyinkronkan impor Rekap IR ke server:', syncErr);
+            showToast('Data IR sudah diperbarui di perangkat ini, namun sinkronisasi ke server belum lengkap.', 'warning');
+          } finally {
+            endCloudWrite(3000);
+          }
+        } catch (err) {
+          console.error('Gagal impor Excel Rekap IR:', err);
+          showToast('Gagal mengimpor file Excel Rekap IR Kelompok.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // EKSPOR, TEMPLATE & IMPOR EXCEL KHUSUS SODAKOH DESA (HANYA TABEL SODAKOH)
+    // =========================================================================
+    function buildAndDownloadSdqWorkbook(isBlankTemplate = false) {
+      if (!window.XLSX) {
+        showToast('Pustaka Excel belum selesai dimuat. Coba beberapa saat lagi.', 'warning');
+        return;
+      }
+      try {
+        const yr = String(appState.activeYear);
+        const sdqMonthIdx = Math.max(0, Math.min(11, parseInt(selectedSdqMonth, 10) || 0));
+        const yearIn = isBlankTemplate ? [] : getYearPemasukan(yr);
+        const sdqMonthItems = yearIn.filter(x => getItemMonthIdx(x) === sdqMonthIdx);
+        const desas = appState.desas || [];
+        const maxColIdx = Math.max(10, desas.length + 1);
+        const b = xlBorder(XL_THEME.borderLight, 'thin');
+        const bDark = xlBorder(XL_THEME.borderDark, 'thin');
+
+        const shSdq = createExcelSheetBuilder();
+        shSdq.setColWidths([6, 22, 13, 14, 12, 13, 15, 11, 10, 11, 15]);
+        shSdq.setRowHeight(0, 28);
+        shSdq.setRowHeight(1, 18);
+        shSdq.setRowHeight(2, 16);
+        shSdq.setRowHeight(3, 24);
+
+        const titlePrefix = isBlankTemplate ? 'TEMPLATE ' : '';
+        shSdq.setCell(0, 0, `${titlePrefix}SODAKOH DESA ${MONTHS_FULL[sdqMonthIdx]} ${yr}`, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 13, align: 'center' }));
+        shSdq.merge(0, 0, 0, maxColIdx);
+        shSdq.setCell(1, 0, 'Pengurus Daerah Jepara — Rekapitulasi Setoran Kelompok & Setoran Tingkat Desa', xlStyle({ bg: XL_THEME.skySoft, color: XL_THEME.skyDark, italic: true, sz: 9.5, align: 'center' }));
+        shSdq.merge(1, 0, 1, maxColIdx);
+        // Hindari menulis nama bulan/tahun di baris petunjuk agar parser membaca periode secara akurat dari judul utama
+        shSdq.setCell(2, 0, 'Petunjuk: Edit langsung angka pada tabel Setoran Kelompok maupun Setoran Tingkat Desa. Kosongkan atau isi 0 untuk menghapus, lalu impor kembali.', xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
+        shSdq.merge(2, 0, 2, maxColIdx);
+
+        ['NO', 'KELOMPOK', ...SDQ_GROUP_COLUMNS, 'TOTAL'].forEach((h, c) => {
+          shSdq.setCell(3, c, h, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 9, align: c === 1 ? 'left' : 'center', border: bDark, wrap: true }));
+        });
+
+        let rSdq = 4;
+        let sdqNo = 1;
+        const sdqSubtotalRows = [];
+        const grandSdqCols = Array(SDQ_GROUP_COLUMNS.length).fill(0);
+
+        // Tabel 1: Setoran Kelompok (nilai numerik langsung agar bebas diedit)
+        desas.forEach(d => {
+          shSdq.setRowHeight(rSdq, 20);
+          shSdq.setCell(rSdq, 0, `DESA ${d.nama.toUpperCase()}`, xlStyle({ bg: XL_THEME.emeraldSoft, color: XL_THEME.emeraldDark, bold: true, sz: 9.5, border: b }));
+          shSdq.merge(rSdq, 0, rSdq, 10);
+          rSdq++;
+
+          const desaStartExcelRow = rSdq + 1;
+          const desaSub = Array(SDQ_GROUP_COLUMNS.length).fill(0);
+
+          (d.kelompoks || []).forEach((k, kIdx) => {
+            const bg = kIdx % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+            shSdq.setRowHeight(rSdq, 18);
+            shSdq.setCell(rSdq, 0, sdqNo++, xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shSdq.setCell(rSdq, 1, k.nama, xlStyle({ bg, bold: true, sz: 9.5, border: b }));
+            let rowSum = 0;
+
+            SDQ_GROUP_COLUMNS.forEach((colName, cIdx) => {
+              const cachedVal = sdqMonthItems
+                .filter(it => normImportText(it.uraianJenis) === normImportText(colName) && resolveImportedPemasukanTarget(it.sumber, it.desaId, it.kelompokId).kelompokId === k.id)
+                .reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+              desaSub[cIdx] += cachedVal;
+              grandSdqCols[cIdx] += cachedVal;
+              rowSum += cachedVal;
+              shSdq.setCell(rSdq, 2 + cIdx, cachedVal > 0 ? cachedVal : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+            });
+            shSdq.setCell(rSdq, 10, rowSum, xlStyle({ bg: XL_THEME.emeraldSoft, bold: true, align: 'right', sz: 9.5, border: b, numFmt: XL_FMT_NUM }), { f: `SUM(C${rSdq + 1}:J${rSdq + 1})` });
+            rSdq++;
+          });
+
+          const desaEndExcelRow = Math.max(desaStartExcelRow, rSdq);
+          shSdq.setRowHeight(rSdq, 19);
+          shSdq.setCell(rSdq, 0, `SUBTOTAL DESA ${d.nama.toUpperCase()}`, xlStyle({ bg: XL_THEME.slateSoft, bold: true, sz: 9, border: bDark }));
+          shSdq.merge(rSdq, 0, rSdq, 1);
+          let subTotalSum = 0;
+          SDQ_GROUP_COLUMNS.forEach((_, cIdx) => {
+            const colLetter = XLSX.utils.encode_col(2 + cIdx);
+            subTotalSum += desaSub[cIdx];
+            const extra = (d.kelompoks || []).length ? { f: `SUM(${colLetter}${desaStartExcelRow}:${colLetter}${desaEndExcelRow})` } : {};
+            shSdq.setCell(rSdq, 2 + cIdx, desaSub[cIdx], xlStyle({ bg: XL_THEME.slateSoft, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), extra);
+          });
+          shSdq.setCell(rSdq, 10, subTotalSum, xlStyle({ bg: XL_THEME.slateSoft, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(C${rSdq + 1}:J${rSdq + 1})` });
+          sdqSubtotalRows.push(rSdq + 1);
+          rSdq++;
+        });
+
+        const totalSdqKlpExcelRow = rSdq + 1;
+        shSdq.setRowHeight(rSdq, 22);
+        shSdq.setCell(rSdq, 0, 'TOTAL SETORAN KELOMPOK', xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 9.5, border: bDark }));
+        shSdq.merge(rSdq, 0, rSdq, 1);
+        let totSdqKlpVal = 0;
+        SDQ_GROUP_COLUMNS.forEach((_, cIdx) => {
+          const colLetter = XLSX.utils.encode_col(2 + cIdx);
+          totSdqKlpVal += grandSdqCols[cIdx];
+          const sumExpr = sdqSubtotalRows.length ? sdqSubtotalRows.map(sr => `${colLetter}${sr}`).join('+') : '0';
+          shSdq.setCell(rSdq, 2 + cIdx, grandSdqCols[cIdx], xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), { f: sumExpr });
+        });
+        shSdq.setCell(rSdq, 10, totSdqKlpVal, xlStyle({ bg: XL_THEME.emeraldMed, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(C${totalSdqKlpExcelRow}:J${totalSdqKlpExcelRow})` });
+        rSdq += 2;
+
+        // Tabel 2: Setoran Tingkat Desa (nilai numerik langsung agar bebas diedit)
+        shSdq.setRowHeight(rSdq, 22);
+        shSdq.setCell(rSdq, 0, 'SETORAN TINGKAT DESA', xlStyle({ bg: XL_THEME.skyDark, color: XL_THEME.white, bold: true, sz: 9.5, border: bDark }));
+        desas.forEach((d, dIdx) => {
+          shSdq.setCell(rSdq, 1 + dIdx, d.nama.toUpperCase(), xlStyle({ bg: XL_THEME.skyDark, color: XL_THEME.white, bold: true, sz: 9, align: 'center', border: bDark }));
+        });
+        shSdq.setCell(rSdq, 1 + desas.length, 'JUMLAH', xlStyle({ bg: XL_THEME.skyDark, color: XL_THEME.white, bold: true, sz: 9.5, align: 'center', border: bDark }));
+        rSdq++;
+
+        const desaTingkatStartExcelRow = rSdq + 1;
+        const desaTingkatTotals = Array(desas.length).fill(0);
+        const lastDesaColLetter = XLSX.utils.encode_col(Math.max(1, desas.length));
+        const jmlColLetter = XLSX.utils.encode_col(1 + desas.length);
+
+        SDQ_DESA_ROWS.forEach((rowType, rtIdx) => {
+          const bg = rtIdx % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+          shSdq.setRowHeight(rSdq, 19);
+          shSdq.setCell(rSdq, 0, rowType, xlStyle({ bg, bold: true, sz: 9.5, border: b }));
+          let rSum = 0;
+          desas.forEach((d, dIdx) => {
+            const cachedVal = sdqMonthItems
+              .filter(it => {
+                const t = resolveImportedPemasukanTarget(it.sumber, it.desaId, it.kelompokId);
+                return normImportText(it.uraianJenis) === normImportText(rowType) && t.desaId === d.id && !t.kelompokId;
+              })
+              .reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+            desaTingkatTotals[dIdx] += cachedVal;
+            rSum += cachedVal;
+            shSdq.setCell(rSdq, 1 + dIdx, cachedVal > 0 ? cachedVal : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+          });
+          const extra = desas.length ? { f: `SUM(B${rSdq + 1}:${lastDesaColLetter}${rSdq + 1})` } : {};
+          shSdq.setCell(rSdq, 1 + desas.length, rSum, xlStyle({ bg: XL_THEME.skySoft, bold: true, align: 'right', sz: 9.5, border: b, numFmt: XL_FMT_NUM }), extra);
+          rSdq++;
+        });
+
+        const desaTingkatEndExcelRow = rSdq;
+        const totDesaTingkatVal = desaTingkatTotals.reduce((a, b) => a + b, 0);
+        shSdq.setRowHeight(rSdq, 20);
+        shSdq.setCell(rSdq, 0, 'TOTAL TINGKAT DESA', xlStyle({ bg: XL_THEME.skyTint, color: XL_THEME.skyDark, bold: true, sz: 9, border: bDark }));
+        desas.forEach((_, dIdx) => {
+          const colLetter = XLSX.utils.encode_col(1 + dIdx);
+          shSdq.setCell(rSdq, 1 + dIdx, desaTingkatTotals[dIdx], xlStyle({ bg: XL_THEME.skyTint, color: XL_THEME.skyDark, bold: true, align: 'right', sz: 9, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(${colLetter}${desaTingkatStartExcelRow}:${colLetter}${desaTingkatEndExcelRow})` });
+        });
+        shSdq.setCell(rSdq, 1 + desas.length, totDesaTingkatVal, xlStyle({ bg: XL_THEME.skyTint, color: XL_THEME.skyDark, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(${jmlColLetter}${desaTingkatStartExcelRow}:${jmlColLetter}${desaTingkatEndExcelRow})` });
+        const totalTingkatDesaExcelRow = rSdq + 1;
+        rSdq++;
+
+        shSdq.setRowHeight(rSdq, 24);
+        shSdq.setCell(rSdq, 0, `GRAND TOTAL SODAKOH DESA (${MONTHS_FULL[sdqMonthIdx]} ${yr})`, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 10, border: bDark }));
+        shSdq.merge(rSdq, 0, rSdq, Math.max(1, desas.length));
+        shSdq.setCell(rSdq, 1 + desas.length, totSdqKlpVal + totDesaTingkatVal, xlStyle({ bg: XL_THEME.emeraldMed, color: XL_THEME.white, bold: true, sz: 10, align: 'right', border: bDark, numFmt: XL_FMT_RP }), { f: `K${totalSdqKlpExcelRow}+${jmlColLetter}${totalTingkatDesaExcelRow}` });
+        rSdq += 2;
+        appendExcelSignatureBlock(shSdq, rSdq, maxColIdx + 1);
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, shSdq.toWorksheet(), 'SODAKOH DESA');
+        const fileName = isBlankTemplate
+          ? `Template_Sodakoh_Desa_${MONTHS_FULL[sdqMonthIdx]}_${yr}.xlsx`
+          : `Sodakoh_Desa_${MONTHS_FULL[sdqMonthIdx]}_${yr}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`Berhasil mengunduh ${fileName}!`, 'success');
+      } catch (err) {
+        console.error('Gagal ekspor Excel Sodakoh Desa:', err);
+        showToast('Gagal membuat file Excel Sodakoh Desa.', 'error');
+      }
+    }
+
+    function downloadSdqExcelTemplate() {
+      buildAndDownloadSdqWorkbook(true);
+    }
+
+    function exportSodaqohToExcel() {
+      buildAndDownloadSdqWorkbook(false);
+    }
+
+    function importSodaqohOnlyFromExcel(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || !canModifyData() || !window.XLSX) return;
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheetSdq = findExcelSheet(wb, ['SODAKOH DESA', 'SODAQOH DESA']) || wb.Sheets[wb.SheetNames[0]];
+          if (!sheetSdq) {
+            showToast('Lembar kerja Sodakoh Desa tidak ditemukan.', 'warning');
+            return;
+          }
+
+          const isBlankSdqTemplate = isStandaloneTemplateSheet(sheetSdq);
+          const activeYr = String(appState.activeYear);
+          const activeMonthIdx = Math.max(0, Math.min(11, parseInt(selectedSdqMonth, 10) || 0));
+          const parsedSdq = parseSodaqohDesaSheet(sheetSdq, activeYr);
+          if (!parsedSdq.cells.length) {
+            showToast('Tidak ditemukan tabel Sodakoh Desa yang valid pada file Excel.', 'warning');
+            return;
+          }
+
+          let targetCells = parsedSdq.cells;
+          let targetMonthIdx = parsedSdq.monthIdx;
+          let allowYearSwitch = false;
+          let skipBlankCells = false;
+
+          const periodMismatch = (parsedSdq.year !== activeYr) || (parsedSdq.monthIdx !== activeMonthIdx);
+          if (periodMismatch && parsedSdq.cells.some(c => c.nominal > 0 || c.isExplicitZero || !c.isBlank)) {
+            const fileLabelStr = `${MONTHS_FULL[parsedSdq.monthIdx]} ${parsedSdq.year}`;
+            const activeLabelStr = `${MONTHS_FULL[activeMonthIdx]} ${activeYr}`;
+            const choice = await promptImportPeriodChoice({
+              title: 'Periode File Sodakoh Desa Berbeda',
+              message: `File Excel Sodakoh Desa terdeteksi untuk ${fileLabelStr}, sedangkan pilihan aktif aplikasi adalah ${activeLabelStr}. Pilih mengimpor ke ${activeLabelStr} agar data ${fileLabelStr} tetap aman tidak berubah.`,
+              activeLabel: `Impor ke ${activeLabelStr} (${fileLabelStr} Aman)`,
+              fileLabel: `Update Arsip ${fileLabelStr}`
+            });
+            if (choice === 'CANCEL') return;
+            if (choice === 'ACTIVE') {
+              targetCells = remapMatrixCellsPeriod(parsedSdq.cells, activeYr, activeMonthIdx);
+              targetMonthIdx = activeMonthIdx;
+              skipBlankCells = true;
+            } else {
+              allowYearSwitch = true;
+            }
+          }
+
+          const oldSlotTotals = buildPemasukanSlotTotals(appState.pemasukan);
+          const originalExistingIds = new Set((appState.pemasukan || []).map(x => x.id));
+          const mxRes = reconcileMatrixCellsImport(
+            targetCells,
+            oldSlotTotals,
+            originalExistingIds,
+            { toUpsert: [], toDeleteIds: [] },
+            {
+              hasSheetIn: false,
+              isBlankTemplateFile: isBlankSdqTemplate,
+              allowBlankDelete: !isBlankSdqTemplate && !skipBlankCells,
+              skipBlankCells
+            }
+          );
+
+          const totalChanged = mxRes.matrixInserted + mxRes.matrixUpdated + mxRes.matrixDeleted;
+          if (totalChanged === 0) {
+            showToast(
+              mxRes.matrixUnchanged > 0
+                ? 'Tidak ada perubahan baru pada Sodakoh Desa (data sudah sesuai).'
+                : 'Tidak ditemukan perubahan data baru pada file Excel Sodakoh Desa.',
+              'info'
+            );
+            return;
+          }
+
+          selectedSdqMonth = String(targetMonthIdx);
+          const sdqSel = document.getElementById('filter-sdq-month');
+          if (sdqSel) sdqSel.value = selectedSdqMonth;
+
+          if (allowYearSwitch && mxRes.changedYears.size > 0 && !mxRes.changedYears.has(activeYr)) {
+            appState.activeYear = Array.from(mxRes.changedYears)[0];
+          }
+
+          saveAppStateLocalOnly();
+          lastKnownStateSignature = computeStateSignature();
+          refreshAllUI();
+
+          const parts = [];
+          if (mxRes.matrixUpdated) parts.push(`${mxRes.matrixUpdated} diperbarui`);
+          if (mxRes.matrixInserted) parts.push(`${mxRes.matrixInserted} baru`);
+          if (mxRes.matrixDeleted) parts.push(`${mxRes.matrixDeleted} dihapus`);
+          if (mxRes.matrixUnchanged) parts.push(`${mxRes.matrixUnchanged} tetap`);
+          showToast(`Impor Sodakoh Desa berhasil: ${parts.join(', ')}.`, 'success');
+
+          beginCloudWrite();
+          try {
+            if (mxRes.toDeleteIds.length) await deletePemasukanFromSupabase(mxRes.toDeleteIds, true);
+            if (mxRes.toUpsert.length) await upsertPemasukanToSupabase(mxRes.toUpsert, true);
+            hasUnsyncedLocalChanges = false;
+            const lastSyncText = document.getElementById('cloud-last-sync-text');
+            if (lastSyncText) {
+              lastSyncText.textContent = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID') + ' WIB';
+            }
+          } catch (syncErr) {
+            hasUnsyncedLocalChanges = true;
+            console.warn('Gagal menyinkronkan impor Sodakoh Desa ke server:', syncErr);
+            showToast('Data Sodakoh sudah diperbarui di perangkat ini, namun sinkronisasi ke server belum lengkap.', 'warning');
+          } finally {
+            endCloudWrite(3000);
+          }
+        } catch (err) {
+          console.error('Gagal impor Excel Sodakoh Desa:', err);
+          showToast('Gagal mengimpor file Excel Sodakoh Desa.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
     // EKSPOR, TEMPLATE & IMPOR EXCEL KHUSUS AMIL (MUZAKKI & MUSTAHIQ)
     // =========================================================================
     function buildAndDownloadAmilWorkbook(isBlankTemplate = false) {
       if (!window.XLSX) {
-        showToast('Pustaka Excel belum selesai dimuat.', 'warning');
+        showToast('Pustaka Excel belum selesai dimuat. Coba beberapa saat lagi.', 'warning');
         return;
       }
-      const yr = String(appState.activeYear);
-      const muzList = isBlankTemplate ? [] : (appState.amilMuzakki || []).filter(x => String(x.tahun || (x.tanggal || '').slice(0, 4)) === yr);
-      const musList = isBlankTemplate ? [] : (appState.amilMustahiq || []).filter(x => String(x.tahun || (x.tanggal || '').slice(0, 4)) === yr);
-      const b = xlBorder(XL_THEME.borderLight, 'thin');
-      const bDark = xlBorder(XL_THEME.borderDark, 'thin');
+      try {
+        const yr = String(appState.activeYear);
+        const muzList = isBlankTemplate
+          ? []
+          : (appState.amilMuzakki || []).filter(x => String(x.tahun || (x.tanggal || '').slice(0, 4)) === yr);
+        const musList = isBlankTemplate
+          ? []
+          : (appState.amilMustahiq || []).filter(x => String(x.tahun || (x.tanggal || '').slice(0, 4)) === yr);
 
-      // Sheet Muzakki
-      const shMuz = createExcelSheetBuilder();
-      shMuz.setColWidths([6, 13, 25, 24, 9, 20, 14, 17, 25]);
-      shMuz.setCell(0, 0, `${isBlankTemplate ? 'TEMPLATE ' : ''}DATA MUZAKKI AMIL DAERAH JEPARA TAHUN ${yr}`, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 12, align: 'center' }));
-      shMuz.merge(0, 0, 0, 8);
-      ['NO', 'TANGGAL', 'WILAYAH', 'NAMA MUZAKKI', 'JIWA', 'JENIS', 'BERAS (Kg)', 'UANG (Rp)', 'KETERANGAN'].forEach((h, c) => {
-        shMuz.setCell(2, c, h, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 9.5, align: 'center', border: bDark }));
-      });
-      const mRows = isBlankTemplate ? 40 : Math.max(15, muzList.length);
-      for (let i = 0; i < mRows; i++) {
-        const r = 3 + i;
-        const x = muzList[i];
-        const bg = i % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
-        shMuz.setCell(r, 0, x ? i + 1 : '', xlStyle({ bg, align: 'center', sz: 9, border: b }));
-        shMuz.setCell(r, 1, x ? x.tanggal : '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
-        shMuz.setCell(r, 2, x ? x.wilayah : '', xlStyle({ bg, sz: 9, border: b }));
-        shMuz.setCell(r, 3, x ? x.nama : '', xlStyle({ bg, bold: Boolean(x), sz: 9, border: b }));
-        shMuz.setCell(r, 4, x ? (Number(x.jiwa) || 1) : '', xlStyle({ bg, align: 'center', sz: 9, border: b }));
-        shMuz.setCell(r, 5, x ? x.jenis : '', xlStyle({ bg, sz: 9, border: b }));
-        shMuz.setCell(r, 6, x ? (Number(x.beras) || 0) : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
-        shMuz.setCell(r, 7, x ? (Number(x.uang) || 0) : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_RP }));
-        shMuz.setCell(r, 8, x ? (x.keterangan || '') : '', xlStyle({ bg, sz: 9, border: b }));
+        const b = xlBorder(XL_THEME.borderLight, 'thin');
+        const bDark = xlBorder(XL_THEME.borderDark, 'thin');
+        const titlePrefix = isBlankTemplate ? 'TEMPLATE ' : '';
+
+        // SHEET 1: DATA MUZAKKI
+        const shMuz = createExcelSheetBuilder();
+        shMuz.setColWidths([6, 13, 26, 26, 8, 22, 13, 16, 28]);
+        shMuz.setRowHeight(0, 28);
+        shMuz.setRowHeight(1, 18);
+        shMuz.setRowHeight(2, 16);
+        shMuz.setRowHeight(4, 24);
+
+        shMuz.setCell(0, 0, `${titlePrefix}DATA MUZAKKI AMIL DAERAH JEPARA TAHUN ${yr}`, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 13, align: 'center' }));
+        shMuz.merge(0, 0, 0, 8);
+        shMuz.setCell(1, 0, 'Pengurus Daerah Jepara — Catatan Penghimpunan Zakat Fitrah, Zakat Mal, Fidyah & Shodaqoh Amil', xlStyle({ bg: XL_THEME.tealSoft, color: XL_THEME.tealDark, italic: true, sz: 9.5, align: 'center' }));
+        shMuz.merge(1, 0, 1, 8);
+        shMuz.setCell(2, 0, `Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. ${yr}-03-15). Jangan mengubah urutan kolom.`, xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, sz: 8.5, align: 'center' }));
+        shMuz.merge(2, 0, 2, 8);
+
+        ['NO', 'TANGGAL', 'WILAYAH', 'NAMA MUZAKKI', 'JIWA', 'JENIS ZAKAT / INFAQ', 'BERAS (KG)', 'UANG (RP)', 'KETERANGAN'].forEach((h, c) => {
+          shMuz.setCell(4, c, h, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 9.5, align: 'center', border: bDark, wrap: true }));
+        });
+
+        const muzRowCount = isBlankTemplate ? 80 : Math.max(20, muzList.length + 10);
+        let totJiwa = 0, totMuzBeras = 0, totMuzUang = 0;
+        for (let i = 0; i < muzRowCount; i++) {
+          const r = 5 + i;
+          const x = muzList[i];
+          const bg = i % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+          shMuz.setRowHeight(r, 18);
+          if (x) {
+            const jiwa = Number(x.jiwa) || 1;
+            const beras = Number(x.beras) || 0;
+            const uang = Number(x.uang) || 0;
+            totJiwa += jiwa;
+            totMuzBeras += beras;
+            totMuzUang += uang;
+            shMuz.setCell(r, 0, i + 1, xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shMuz.setCell(r, 1, x.tanggal || '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
+            shMuz.setCell(r, 2, x.wilayah || '', xlStyle({ bg, sz: 9, border: b, wrap: true }));
+            shMuz.setCell(r, 3, x.nama || '', xlStyle({ bg, bold: true, sz: 9.5, border: b, wrap: true }));
+            shMuz.setCell(r, 4, jiwa, xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+            shMuz.setCell(r, 5, x.jenis || 'Zakat Fitrah', xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shMuz.setCell(r, 6, beras, xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
+            shMuz.setCell(r, 7, uang, xlStyle({ bg, align: 'right', sz: 9, bold: true, color: XL_THEME.emeraldMed, border: b, numFmt: XL_FMT_RP }));
+            shMuz.setCell(r, 8, x.keterangan || '', xlStyle({ bg, sz: 9, border: b, wrap: true }));
+          } else {
+            shMuz.setCell(r, 0, isBlankTemplate ? i + 1 : '', xlStyle({ bg, align: 'center', sz: 9, color: XL_THEME.mutedText, border: b }));
+            shMuz.setCell(r, 1, '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
+            for (let c = 2; c <= 8; c++) {
+              const fmt = c === 6 ? XL_FMT_KG : (c === 7 ? XL_FMT_RP : (c === 4 ? XL_FMT_NUM : undefined));
+              shMuz.setCell(r, c, '', xlStyle({ bg, align: c === 4 ? 'center' : (c >= 6 && c <= 7 ? 'right' : 'left'), sz: 9, border: b, numFmt: fmt }));
+            }
+          }
+        }
+        const muzEndXlRow = 5 + muzRowCount;
+        shMuz.setRowHeight(muzEndXlRow, 22);
+        shMuz.setCell(muzEndXlRow, 0, 'TOTAL MUZAKKI', xlStyle({ bg: XL_THEME.emeraldTint, color: XL_THEME.tealDark, bold: true, sz: 9.5, align: 'right', border: bDark }));
+        shMuz.merge(muzEndXlRow, 0, muzEndXlRow, 3);
+        shMuz.setCell(muzEndXlRow, 4, totJiwa, xlStyle({ bg: XL_THEME.emeraldTint, bold: true, align: 'center', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }), { f: `SUM(E6:E${muzEndXlRow})` });
+        shMuz.setCell(muzEndXlRow, 5, '', xlStyle({ bg: XL_THEME.emeraldTint, border: bDark }));
+        shMuz.setCell(muzEndXlRow, 6, totMuzBeras, xlStyle({ bg: XL_THEME.emeraldTint, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_KG }), { f: `SUM(G6:G${muzEndXlRow})` });
+        shMuz.setCell(muzEndXlRow, 7, totMuzUang, xlStyle({ bg: XL_THEME.emeraldTint, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_RP }), { f: `SUM(H6:H${muzEndXlRow})` });
+        shMuz.setCell(muzEndXlRow, 8, '', xlStyle({ bg: XL_THEME.emeraldTint, border: bDark }));
+        appendExcelSignatureBlock(shMuz, muzEndXlRow + 2, 9);
+
+        // SHEET 2: DATA MUSTAHIQ
+        const shMus = createExcelSheetBuilder();
+        shMus.setColWidths([6, 13, 26, 26, 15, 13, 16, 18, 28]);
+        shMus.setRowHeight(0, 28);
+        shMus.setRowHeight(1, 18);
+        shMus.setRowHeight(2, 16);
+        shMus.setRowHeight(4, 24);
+
+        shMus.setCell(0, 0, `${titlePrefix}DATA MUSTAHIQ AMIL DAERAH JEPARA TAHUN ${yr}`, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, sz: 13, align: 'center' }));
+        shMus.merge(0, 0, 0, 8);
+        shMus.setCell(1, 0, 'Pengurus Daerah Jepara — Catatan Penyaluran Zakat & Shodaqoh kepada 8 Asnaf', xlStyle({ bg: XL_THEME.amberSoft, color: XL_THEME.amberDark, italic: true, sz: 9.5, align: 'center' }));
+        shMus.merge(1, 0, 1, 8);
+        shMus.setCell(2, 0, `Petunjuk: Gunakan format tanggal YYYY-MM-DD (mis. ${yr}-03-20). Jangan mengubah urutan kolom.`, xlStyle({ bg: XL_THEME.skySoft, color: XL_THEME.skyDark, sz: 8.5, align: 'center' }));
+        shMus.merge(2, 0, 2, 8);
+
+        ['NO', 'TANGGAL', 'WILAYAH', 'NAMA MUSTAHIQ', 'ASNAF', 'BERAS (KG)', 'UANG (RP)', 'STATUS', 'KETERANGAN'].forEach((h, c) => {
+          shMus.setCell(4, c, h, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, sz: 9.5, align: 'center', border: bDark, wrap: true }));
+        });
+
+        const musRowCount = isBlankTemplate ? 80 : Math.max(20, musList.length + 10);
+        let totMusBeras = 0, totMusUang = 0;
+        for (let i = 0; i < musRowCount; i++) {
+          const r = 5 + i;
+          const x = musList[i];
+          const bg = i % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+          shMus.setRowHeight(r, 18);
+          if (x) {
+            const beras = Number(x.beras) || 0;
+            const uang = Number(x.uang) || 0;
+            totMusBeras += beras;
+            totMusUang += uang;
+            shMus.setCell(r, 0, i + 1, xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shMus.setCell(r, 1, x.tanggal || '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
+            shMus.setCell(r, 2, x.wilayah || '', xlStyle({ bg, sz: 9, border: b, wrap: true }));
+            shMus.setCell(r, 3, x.nama || '', xlStyle({ bg, bold: true, sz: 9.5, border: b, wrap: true }));
+            shMus.setCell(r, 4, x.asnaf || 'Miskin', xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shMus.setCell(r, 5, beras, xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
+            shMus.setCell(r, 6, uang, xlStyle({ bg, align: 'right', sz: 9, bold: true, color: XL_THEME.skyDark, border: b, numFmt: XL_FMT_RP }));
+            shMus.setCell(r, 7, x.status || 'Sudah Disalurkan', xlStyle({ bg, align: 'center', sz: 9, border: b }));
+            shMus.setCell(r, 8, x.keterangan || '', xlStyle({ bg, sz: 9, border: b, wrap: true }));
+          } else {
+            shMus.setCell(r, 0, isBlankTemplate ? i + 1 : '', xlStyle({ bg, align: 'center', sz: 9, color: XL_THEME.mutedText, border: b }));
+            shMus.setCell(r, 1, '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
+            for (let c = 2; c <= 8; c++) {
+              const fmt = c === 5 ? XL_FMT_KG : (c === 6 ? XL_FMT_RP : undefined);
+              shMus.setCell(r, c, '', xlStyle({ bg, align: c >= 5 && c <= 6 ? 'right' : 'left', sz: 9, border: b, numFmt: fmt }));
+            }
+          }
+        }
+        const musEndXlRow = 5 + musRowCount;
+        shMus.setRowHeight(musEndXlRow, 22);
+        shMus.setCell(musEndXlRow, 0, 'TOTAL MUSTAHIQ', xlStyle({ bg: XL_THEME.amberTint, color: XL_THEME.amberDark, bold: true, sz: 9.5, align: 'right', border: bDark }));
+        shMus.merge(musEndXlRow, 0, musEndXlRow, 4);
+        shMus.setCell(musEndXlRow, 5, totMusBeras, xlStyle({ bg: XL_THEME.amberTint, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_KG }), { f: `SUM(F6:F${musEndXlRow})` });
+        shMus.setCell(musEndXlRow, 6, totMusUang, xlStyle({ bg: XL_THEME.amberTint, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_RP }), { f: `SUM(G6:G${musEndXlRow})` });
+        shMus.setCell(musEndXlRow, 7, '', xlStyle({ bg: XL_THEME.amberTint, border: bDark }));
+        shMus.setCell(musEndXlRow, 8, '', xlStyle({ bg: XL_THEME.amberTint, border: bDark }));
+        appendExcelSignatureBlock(shMus, musEndXlRow + 2, 9);
+
+        // SHEET 3: REKAP AMIL PER WILAYAH
+        const shRek = createExcelSheetBuilder();
+        shRek.setColWidths([28, 12, 12, 15, 17, 12, 15, 17]);
+        shRek.setRowHeight(0, 28);
+        shRek.setRowHeight(1, 18);
+        shRek.setRowHeight(3, 24);
+        shRek.setCell(0, 0, `${titlePrefix}REKAPITULASI AMIL PER WILAYAH TAHUN ${yr}`, xlStyle({ bg: XL_THEME.emeraldDark, color: XL_THEME.white, bold: true, sz: 13, align: 'center' }));
+        shRek.merge(0, 0, 0, 7);
+        shRek.setCell(1, 0, 'Pengurus Daerah Jepara — Ikhtisar Penghimpunan Muzakki & Penyaluran Mustahiq', xlStyle({ bg: XL_THEME.tealSoft, color: XL_THEME.tealDark, italic: true, sz: 9.5, align: 'center' }));
+        shRek.merge(1, 0, 1, 7);
+
+        ['WILAYAH', 'MUZAKKI (KK)', 'JIWA', 'HIMPUN BERAS', 'HIMPUN UANG', 'MUSTAHIQ', 'SALUR BERAS', 'SALUR UANG'].forEach((h, c) => {
+          shRek.setCell(3, c, h, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 9, align: 'center', border: bDark, wrap: true }));
+        });
+
+        const wilSet = new Set([...getAllWilayahOptions(), ...muzList.map(x => x.wilayah), ...musList.map(x => x.wilayah)]);
+        let rRek = 4;
+        wilSet.forEach(w => {
+          const mz = muzList.filter(x => x.wilayah === w);
+          const ms = musList.filter(x => x.wilayah === w);
+          if (!isBlankTemplate && !mz.length && !ms.length) return;
+          const bg = (rRek - 4) % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
+          shRek.setRowHeight(rRek, 18);
+          shRek.setCell(rRek, 0, w, xlStyle({ bg, bold: true, sz: 9.5, border: b }));
+          shRek.setCell(rRek, 1, mz.length, xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+          shRek.setCell(rRek, 2, mz.reduce((s, x) => s + (Number(x.jiwa) || 1), 0), xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+          shRek.setCell(rRek, 3, mz.reduce((s, x) => s + (Number(x.beras) || 0), 0), xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
+          shRek.setCell(rRek, 4, mz.reduce((s, x) => s + (Number(x.uang) || 0), 0), xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_RP }));
+          shRek.setCell(rRek, 5, ms.length, xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: XL_FMT_NUM }));
+          shRek.setCell(rRek, 6, ms.reduce((s, x) => s + (Number(x.beras) || 0), 0), xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
+          shRek.setCell(rRek, 7, ms.reduce((s, x) => s + (Number(x.uang) || 0), 0), xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_RP }));
+          rRek++;
+        });
+
+        shRek.setRowHeight(rRek, 22);
+        shRek.setCell(rRek, 0, 'TOTAL KESELURUHAN', xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, sz: 9.5, border: bDark }));
+        shRek.setCell(rRek, 1, muzList.length, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'center', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }));
+        shRek.setCell(rRek, 2, totJiwa, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'center', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }));
+        shRek.setCell(rRek, 3, totMuzBeras, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_KG }));
+        shRek.setCell(rRek, 4, totMuzUang, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_RP }));
+        shRek.setCell(rRek, 5, musList.length, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'center', sz: 9.5, border: bDark, numFmt: XL_FMT_NUM }));
+        shRek.setCell(rRek, 6, totMusBeras, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_KG }));
+        shRek.setCell(rRek, 7, totMusUang, xlStyle({ bg: XL_THEME.tealDark, color: XL_THEME.white, bold: true, align: 'right', sz: 9.5, border: bDark, numFmt: XL_FMT_RP }));
+        appendExcelSignatureBlock(shRek, rRek + 2, 8);
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, shMuz.toWorksheet(), 'DATA MUZAKKI');
+        XLSX.utils.book_append_sheet(wb, shMus.toWorksheet(), 'DATA MUSTAHIQ');
+        XLSX.utils.book_append_sheet(wb, shRek.toWorksheet(), 'REKAP AMIL');
+
+        const fileName = isBlankTemplate
+          ? `Template_Amil_Jepara_${yr}.xlsx`
+          : `Laporan_Amil_Jepara_${yr}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`Berhasil mengunduh ${fileName}!`, 'success');
+      } catch (err) {
+        console.error('Gagal ekspor Excel Amil:', err);
+        showToast('Gagal membuat file Excel Amil.', 'error');
       }
-
-      // Sheet Mustahiq
-      const shMus = createExcelSheetBuilder();
-      shMus.setColWidths([6, 13, 25, 24, 15, 14, 17, 18, 25]);
-      shMus.setCell(0, 0, `${isBlankTemplate ? 'TEMPLATE ' : ''}DATA MUSTAHIQ AMIL DAERAH JEPARA TAHUN ${yr}`, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, sz: 12, align: 'center' }));
-      shMus.merge(0, 0, 0, 8);
-      ['NO', 'TANGGAL', 'WILAYAH', 'NAMA MUSTAHIQ', 'ASNAF', 'BERAS (Kg)', 'UANG (Rp)', 'STATUS', 'KETERANGAN'].forEach((h, c) => {
-        shMus.setCell(2, c, h, xlStyle({ bg: XL_THEME.amberDark, color: XL_THEME.white, bold: true, sz: 9.5, align: 'center', border: bDark }));
-      });
-      const sRows = isBlankTemplate ? 40 : Math.max(15, musList.length);
-      for (let i = 0; i < sRows; i++) {
-        const r = 3 + i;
-        const x = musList[i];
-        const bg = i % 2 === 0 ? XL_THEME.white : XL_THEME.zebra;
-        shMus.setCell(r, 0, x ? i + 1 : '', xlStyle({ bg, align: 'center', sz: 9, border: b }));
-        shMus.setCell(r, 1, x ? x.tanggal : '', xlStyle({ bg, align: 'center', sz: 9, border: b, numFmt: '@' }), { t: 's' });
-        shMus.setCell(r, 2, x ? x.wilayah : '', xlStyle({ bg, sz: 9, border: b }));
-        shMus.setCell(r, 3, x ? x.nama : '', xlStyle({ bg, bold: Boolean(x), sz: 9, border: b }));
-        shMus.setCell(r, 4, x ? x.asnaf : '', xlStyle({ bg, align: 'center', sz: 9, border: b }));
-        shMus.setCell(r, 5, x ? (Number(x.beras) || 0) : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_KG }));
-        shMus.setCell(r, 6, x ? (Number(x.uang) || 0) : '', xlStyle({ bg, align: 'right', sz: 9, border: b, numFmt: XL_FMT_RP }));
-        shMus.setCell(r, 7, x ? x.status : '', xlStyle({ bg, align: 'center', sz: 9, border: b }));
-        shMus.setCell(r, 8, x ? (x.keterangan || '') : '', xlStyle({ bg, sz: 9, border: b }));
-      }
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, shMuz.toWorksheet(), 'DATA MUZAKKI');
-      XLSX.utils.book_append_sheet(wb, shMus.toWorksheet(), 'DATA MUSTAHIQ');
-      const fileName = isBlankTemplate ? `Template_Amil_Jepara_${yr}.xlsx` : `Laporan_Amil_Jepara_${yr}.xlsx`;
-      XLSX.writeFile(wb, fileName);
-      showToast(`Berhasil mengunduh ${fileName}!`, 'success');
     }
 
     function downloadAmilExcelTemplate() {
@@ -5255,311 +6151,417 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         try {
           const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
           const yr = String(appState.activeYear);
-          const incomingMuz = [];
-          const incomingMus = [];
+          const parsedMuz = [];
+          const parsedMus = [];
 
-          const shMuz = findExcelSheet(wb, ['DATA MUZAKKI', 'MUZAKKI']);
-          if (shMuz) {
-            const rows = XLSX.utils.sheet_to_json(shMuz, { header: 1, defval: '' });
+          const sheetMuz = findExcelSheet(wb, ['DATA MUZAKKI', 'MUZAKKI']);
+          if (sheetMuz) {
+            const rows = XLSX.utils.sheet_to_json(sheetMuz, { header: 1, defval: '' });
             const { rowIdx, offset } = findExcelHeaderRow(rows, 'TANGGAL');
             rows.slice(rowIdx + 1).forEach(r => {
+              if (!r) return;
               const tgl = normalizeExcelDateCell(r[0 + offset], yr);
               const nama = String(r[2 + offset] || '').trim();
               if (!tgl || !nama) return;
-              incomingMuz.push({
+              parsedMuz.push({
                 tahun: tgl.slice(0, 4) || yr,
                 tanggal: tgl,
                 wilayah: String(r[1 + offset] || 'Umum / Lain-lain').trim(),
                 nama,
                 jiwa: Math.max(1, parseInt(parseExcelNumberCell(r[3 + offset]), 10) || 1),
                 jenis: String(r[4 + offset] || 'Zakat Fitrah').trim(),
-                beras: Math.max(0, parseExcelNumberCell(r[5 + offset])),
-                uang: Math.max(0, parseExcelNumberCell(r[6 + offset])),
+                beras: Math.max(0, parseExcelNumberCell(r[5 + offset]) || 0),
+                uang: Math.max(0, parseExcelNumberCell(r[6 + offset]) || 0),
                 keterangan: String(r[7 + offset] || '').trim()
               });
             });
           }
 
-          const shMus = findExcelSheet(wb, ['DATA MUSTAHIQ', 'MUSTAHIQ']);
-          if (shMus) {
-            const rows = XLSX.utils.sheet_to_json(shMus, { header: 1, defval: '' });
+          const sheetMus = findExcelSheet(wb, ['DATA MUSTAHIQ', 'MUSTAHIQ']);
+          if (sheetMus) {
+            const rows = XLSX.utils.sheet_to_json(sheetMus, { header: 1, defval: '' });
             const { rowIdx, offset } = findExcelHeaderRow(rows, 'TANGGAL');
             rows.slice(rowIdx + 1).forEach(r => {
+              if (!r) return;
               const tgl = normalizeExcelDateCell(r[0 + offset], yr);
               const nama = String(r[2 + offset] || '').trim();
               if (!tgl || !nama) return;
-              incomingMus.push({
+              parsedMus.push({
                 tahun: tgl.slice(0, 4) || yr,
                 tanggal: tgl,
                 wilayah: String(r[1 + offset] || 'Umum / Lain-lain').trim(),
                 nama,
                 asnaf: String(r[3 + offset] || 'Miskin').trim(),
-                beras: Math.max(0, parseExcelNumberCell(r[4 + offset])),
-                uang: Math.max(0, parseExcelNumberCell(r[5 + offset])),
+                beras: Math.max(0, parseExcelNumberCell(r[4 + offset]) || 0),
+                uang: Math.max(0, parseExcelNumberCell(r[5 + offset]) || 0),
                 status: String(r[6 + offset] || 'Sudah Disalurkan').trim(),
                 keterangan: String(r[7 + offset] || '').trim()
               });
             });
           }
 
-          const rMuz = reconcileAmilListImport('amilMuzakki', incomingMuz, 'muz', 'jenis');
-          const rMus = reconcileAmilListImport('amilMustahiq', incomingMus, 'mus', 'asnaf');
-          const totalChanged = rMuz.inserted + rMuz.updated + rMuz.deleted + rMus.inserted + rMus.updated + rMus.deleted;
+          if (!parsedMuz.length && !parsedMus.length) {
+            showToast('Tidak ditemukan data Muzakki atau Mustahiq yang valid pada file Excel.', 'warning');
+            return;
+          }
 
-          if (!totalChanged) {
-            showToast('Tidak ada perubahan baru pada file Excel Amil.', 'info');
+          let finalMuz = parsedMuz;
+          let finalMus = parsedMus;
+          const amilYears = Array.from(new Set([...parsedMuz, ...parsedMus].map(x => String(x.tahun)).filter(Boolean))).sort();
+          if (amilYears.length > 0 && !(amilYears.length === 1 && amilYears[0] === yr)) {
+            const hasActiveYr = amilYears.includes(yr);
+            const otherYears = amilYears.filter(y => y !== yr);
+            const choice = await promptImportPeriodChoice({
+              title: hasActiveYr ? 'File Amil Berisi Lebih Dari Satu Tahun' : 'Tahun File Amil Berbeda',
+              message: hasActiveYr
+                ? `File Excel Amil memuat data tahun ${amilYears.join(', ')}. Pilih hanya mengimpor tahun ${yr} agar data tahun ${otherYears.join(', ')} tetap aman.`
+                : `File Excel Amil terdeteksi untuk tahun ${amilYears.join(', ')}, sedangkan Tahun Aktif adalah ${yr}. Pilih mengimpor ke tahun ${yr} agar data tahun sebelumnya tidak berubah.`,
+              activeLabel: hasActiveYr
+                ? `Hanya Impor Tahun ${yr} (Tahun ${otherYears.join(', ')} Aman)`
+                : `Impor ke Tahun ${yr} (Data ${amilYears.join(', ')} Aman)`,
+              fileLabel: hasActiveYr ? 'Impor Semua Tahun di File' : `Update Arsip Tahun ${amilYears.join(', ')}`
+            });
+            if (choice === 'CANCEL') return;
+            if (choice === 'ACTIVE') {
+              if (hasActiveYr) {
+                finalMuz = parsedMuz.filter(x => String(x.tahun) === yr);
+                finalMus = parsedMus.filter(x => String(x.tahun) === yr);
+              } else {
+                finalMuz = parsedMuz.map(x => ({ ...x, tahun: yr, tanggal: remapDateToYear(x.tanggal, yr) }));
+                finalMus = parsedMus.map(x => ({ ...x, tahun: yr, tanggal: remapDateToYear(x.tanggal, yr) }));
+              }
+            }
+          }
+
+          const muzRes = reconcileAmilListImport('amilMuzakki', finalMuz, 'muz', 'jenis');
+          const musRes = reconcileAmilListImport('amilMustahiq', finalMus, 'mus', 'asnaf');
+          const totalChanged =
+            muzRes.inserted + muzRes.updated + muzRes.deleted +
+            musRes.inserted + musRes.updated + musRes.deleted;
+
+          if (totalChanged === 0) {
+            showToast('Tidak ada perubahan baru pada data Amil (data sudah sesuai).', 'info');
             return;
           }
 
           saveAppStateLocalOnly();
           lastKnownStateSignature = computeStateSignature();
           renderAmilView();
-          showToast(`Impor Amil selesai: ${rMuz.inserted + rMus.inserted} baru, ${rMuz.updated + rMus.updated} diperbarui.`, 'success');
+
+          const parts = [];
+          const ins = muzRes.inserted + musRes.inserted;
+          const upd = muzRes.updated + musRes.updated;
+          const del = muzRes.deleted + musRes.deleted;
+          if (upd) parts.push(`${upd} diperbarui`);
+          if (ins) parts.push(`${ins} baru`);
+          if (del) parts.push(`${del} dihapus`);
+          showToast(`Impor Amil berhasil: ${parts.join(', ')}.`, 'success');
 
           beginCloudWrite();
-          try { await pushConfigToSupabase(true); } finally { endCloudWrite(2500); }
+          try {
+            await pushConfigToSupabase(true);
+            hasUnsyncedLocalChanges = false;
+          } catch (syncErr) {
+            hasUnsyncedLocalChanges = true;
+            console.warn('Gagal menyinkronkan impor Amil ke server:', syncErr);
+          } finally {
+            endCloudWrite(3000);
+          }
         } catch (err) {
-          console.error('Gagal impor Amil Excel:', err);
+          console.error('Gagal impor Excel Amil:', err);
           showToast('Gagal mengimpor file Excel Amil.', 'error');
         }
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function findExcelHeaderRow(rows, keyword = 'TANGGAL') {
-      const target = normImportText(keyword);
-      const limit = Math.min(20, (rows || []).length);
+    // =========================================================================
+    // HELPER NORMALISASI, PARSING & REKONSILIASI IMPOR EXCEL
+    // =========================================================================
+    function normImportText(val) {
+      return String(val == null ? '' : val).trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function importNumbersEqual(a, b) {
+      return Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.005;
+    }
+
+    function remapDateToYear(dateStr, targetYear) {
+      const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return String(dateStr || '');
+      const yNum = parseInt(targetYear, 10);
+      const mm = m[2];
+      let dd = parseInt(m[3], 10);
+      const maxDay = new Date(yNum, parseInt(mm, 10), 0).getDate();
+      if (dd > maxDay) dd = maxDay;
+      return `${String(targetYear)}-${mm}-${String(dd).padStart(2, '0')}`;
+    }
+
+    function remapMatrixCellsPeriod(cells, targetYear, targetMonthIdx = null) {
+      return (cells || []).map(cell => {
+        const yr = String(targetYear || cell.tahun);
+        const mIdx = (targetMonthIdx !== null && targetMonthIdx !== undefined) ? targetMonthIdx : cell.monthIdx;
+        const oldParts = String(cell.slotKey || '').split('|');
+        const tail = oldParts.slice(2).join('|');
+        return {
+          ...cell,
+          tahun: yr,
+          monthIdx: mIdx,
+          slotKey: `${yr}|${mIdx}|${tail}`
+        };
+      });
+    }
+
+    function findExcelHeaderRow(rows, targetLabel = 'TANGGAL') {
+      const targetNorm = normImportText(targetLabel);
+      const limit = Math.min(rows.length, 15);
       for (let r = 0; r < limit; r++) {
         const row = rows[r] || [];
         for (let c = 0; c < row.length; c++) {
-          if (normImportText(row[c]) === target) {
+          if (normImportText(row[c]) === targetNorm) {
             return { rowIdx: r, offset: c };
           }
         }
       }
-      return { rowIdx: 0, offset: 0 };
+      return { rowIdx: 4, offset: 1 };
     }
 
-    // =========================================================================
-    // NORMALISASI & REKONSILIASI IMPOR EXCEL TERPADU (ANTI-DUPLIKASI)
-    // =========================================================================
-    function normalizeExcelDateCell(val, fallbackYr) {
-      if (val === undefined || val === null || val === '') return '';
-      if (val instanceof Date && !Number.isNaN(val.getTime())) {
-        const y = val.getFullYear();
-        const m = String(val.getMonth() + 1).padStart(2, '0');
-        const d = String(val.getDate()).padStart(2, '0');
+    function normalizeExcelDateCell(raw, fallbackYear) {
+      if (raw === null || raw === undefined || raw === '') return '';
+      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+        const y = raw.getFullYear();
+        const m = String(raw.getMonth() + 1).padStart(2, '0');
+        const d = String(raw.getDate()).padStart(2, '0');
         return `${y}-${m}-${d}`;
       }
-      if (typeof val === 'number' && val > 25000 && val < 90000) {
-        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
-        if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-      }
-      const str = String(val).trim();
-      if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(str)) {
-        const ym = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-        if (ym) {
-          return `${ym[1]}-${ym[2].padStart(2, '0')}-${ym[3].padStart(2, '0')}`;
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 20000 && raw < 80000) {
+        if (window.XLSX && XLSX.SSF && typeof XLSX.SSF.parse_date_code === 'function') {
+          const dt = XLSX.SSF.parse_date_code(raw);
+          if (dt && dt.y && dt.m && dt.d) {
+            return `${String(dt.y).padStart(4, '0')}-${String(dt.m).padStart(2, '0')}-${String(dt.d).padStart(2, '0')}`;
+          }
+        }
+        const jsDate = new Date(Math.round((raw - 25569) * 86400 * 1000));
+        if (!Number.isNaN(jsDate.getTime())) {
+          return jsDate.toISOString().slice(0, 10);
         }
       }
-      const dm = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2}|\d{4})$/);
-      if (dm) {
-        let p1 = parseInt(dm[1], 10);
-        let p2 = parseInt(dm[2], 10);
-        const yrRaw = dm[3];
-        const yrFull = yrRaw.length === 2 ? `20${yrRaw}` : yrRaw;
-        if (p2 > 12 && p1 <= 12) {
-          const tmp = p1;
-          p1 = p2;
-          p2 = tmp;
-        }
-        if (p2 >= 1 && p2 <= 12 && p1 >= 1 && p1 <= 31) {
-          return `${yrFull}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`;
-        }
+
+      const str = String(raw).trim();
+      if (!str || str === '-' || /^total/i.test(str) || /^grand\s*total/i.test(str)) return '';
+
+      const isoMatch = str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+      if (isoMatch) {
+        const y = isoMatch[1];
+        const m = isoMatch[2].padStart(2, '0');
+        const d = isoMatch[3].padStart(2, '0');
+        if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) return `${y}-${m}-${d}`;
       }
-      const tm = str.match(/^(\d{1,2})[\s\-]+([A-Za-z]+)[\s\-]+(\d{2}|\d{4})$/);
-      if (tm) {
-        const mIdx = detectMonthIndexFromHeader(tm[2]);
+
+      const dmyMatch = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+      if (dmyMatch) {
+        const d = dmyMatch[1].padStart(2, '0');
+        const m = dmyMatch[2].padStart(2, '0');
+        const y = dmyMatch[3];
+        if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) return `${y}-${m}-${d}`;
+      }
+
+      const txtMatch = str.match(/^(\d{1,2})\s+([a-zA-Z]+)(?:\s+(\d{4}))?$/);
+      if (txtMatch) {
+        const mIdx = detectMonthIndexFromHeader(txtMatch[2]);
         if (mIdx >= 0) {
-          const yrFull = tm[3].length === 2 ? `20${tm[3]}` : tm[3];
-          return `${yrFull}-${String(mIdx + 1).padStart(2, '0')}-${tm[1].padStart(2, '0')}`;
+          const d = txtMatch[1].padStart(2, '0');
+          const m = String(mIdx + 1).padStart(2, '0');
+          const y = txtMatch[3] || String(fallbackYear || CURRENT_REAL_YEAR);
+          return `${y}-${m}-${d}`;
         }
       }
+
       return '';
     }
 
-    function parseExcelNumberCell(val) {
-      if (typeof val === 'number' && Number.isFinite(val)) return val;
-      if (typeof val === 'string') {
-        const cleaned = val.replace(/[^0-9.,-]/g, '').trim();
-        if (!cleaned) return 0;
-        let normalized;
-        if (cleaned.includes(',') && cleaned.includes('.')) {
-          normalized = cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
-            ? cleaned.replace(/\./g, '').replace(',', '.')
-            : cleaned.replace(/,/g, '');
-        } else if (cleaned.includes('.')) {
-          normalized = /^-?\d{1,3}(\.\d{3})+$/.test(cleaned)
-            ? cleaned.replace(/\./g, '')
-            : cleaned;
-        } else if (cleaned.includes(',')) {
-          normalized = /^-?\d{1,3}(,\d{3})+$/.test(cleaned)
-            ? cleaned.replace(/,/g, '')
-            : cleaned.replace(',', '.');
+    function parseExcelNumberCell(raw) {
+      if (raw === null || raw === undefined || raw === '') return 0;
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+
+      let str = String(raw).trim();
+      if (!str || str === '-' || str === '—' || str === '–') return 0;
+
+      const isNeg = /^\(.*\)$/.test(str) || str.startsWith('-');
+      str = str.replace(/rp\.?/gi, '').replace(/kg\.?/gi, '').replace(/[()\s]/g, '');
+      if (str.startsWith('-')) str = str.slice(1);
+      if (!str) return 0;
+
+      if (str.includes('.') && str.includes(',')) {
+        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+          str = str.replace(/\./g, '').replace(',', '.');
         } else {
-          normalized = cleaned;
+          str = str.replace(/,/g, '');
         }
-        const n = Number(normalized);
-        return Number.isFinite(n) ? n : 0;
+      } else if (str.includes(',')) {
+        const parts = str.split(',');
+        if (parts.length === 2 && parts[1].length <= 2) {
+          str = str.replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (str.includes('.')) {
+        const parts = str.split('.');
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+          str = str.replace(/\./g, '');
+        }
       }
-      return 0;
+
+      const num = parseFloat(str);
+      if (!Number.isFinite(num)) return 0;
+      return isNeg ? -Math.abs(num) : num;
     }
 
-    function normImportText(val) {
-      return String(val == null ? '' : val).trim().replace(/\s+/g, ' ').toLowerCase();
-    }
+    function resolveImportedPemasukanTarget(sumberRaw, desaIdRaw = '', klpIdRaw = '') {
+      const desaIdIn = String(desaIdRaw || '').trim();
+      const klpIdIn = String(klpIdRaw || '').trim();
 
-    function importNumbersEqual(a, b) {
-      return Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.01;
-    }
-
-    function resolveImportedPemasukanTarget(sumber, desaId, kelompokId) {
-      const dId = String(desaId || '').trim();
-      const kId = String(kelompokId || '').trim();
-      const sNorm = normImportText(sumber);
-
-      if (sNorm === 'pondok' || sNorm === 'ir pondok' || sNorm === 'ir_pondok') {
+      if (desaIdIn === 'pondok' || klpIdIn === 'pondok') {
         return { desaId: 'pondok', kelompokId: 'pondok' };
       }
-      if (sNorm === 'lain-lain' || sNorm === 'lain lain' || sNorm === 'lain-lain / umum daerah' || sNorm === 'umum daerah') {
+      if (klpIdIn) {
+        const hit = getKelompokInfoById(klpIdIn);
+        if (hit) return { desaId: hit.desa.id, kelompokId: hit.klp.id };
+      }
+      if (desaIdIn && (appState.desas || []).some(d => d.id === desaIdIn)) {
+        return { desaId: desaIdIn, kelompokId: '' };
+      }
+
+      const normSum = normImportText(sumberRaw);
+      if (!normSum || normSum === 'lain-lain' || normSum === 'umum' || normSum.includes('umum daerah')) {
         return { desaId: '', kelompokId: '' };
       }
-
-      const suffixDesaMatch = sNorm.match(/\(desa\s+([^)]+)\)\s*$/i) || sNorm.match(/-\s*desa\s+(.+)$/i);
-      const hintDesaNorm = suffixDesaMatch ? normImportText(suffixDesaMatch[1]) : '';
-      const sWithoutDesaSuffix = sNorm.replace(/\s*\(desa\s+[^)]*\)\s*$/i, '').replace(/\s*-\s*desa\s+.*$/i, '').trim();
-
-      for (const d of (appState.desas || [])) {
-        const dNorm = normImportText(d.nama);
-        for (const k of (d.kelompoks || [])) {
-          const kNorm = normImportText(k.nama);
-          if (
-            (hintDesaNorm && hintDesaNorm === dNorm && sWithoutDesaSuffix === kNorm) ||
-            sNorm === `${kNorm} (desa ${dNorm})` ||
-            sNorm === `${kNorm} - desa ${dNorm}` ||
-            sNorm === `desa ${dNorm} - ${kNorm}` ||
-            sNorm === `desa ${dNorm} — ${kNorm}`
-          ) {
-            return { desaId: d.id, kelompokId: k.id };
-          }
-        }
-      }
-
-      let firstKlpMatch = null;
-      for (const d of (appState.desas || [])) {
-        for (const k of (d.kelompoks || [])) {
-          const kNorm = normImportText(k.nama);
-          if (sNorm === kNorm || sWithoutDesaSuffix === kNorm) {
-            if (d.id === dId) return { desaId: d.id, kelompokId: k.id };
-            if (!firstKlpMatch) firstKlpMatch = { desaId: d.id, kelompokId: k.id };
-          }
-        }
-      }
-      if (firstKlpMatch) return firstKlpMatch;
-
-      for (const d of (appState.desas || [])) {
-        const dNorm = normImportText(d.nama);
-        if (sNorm === `desa ${dNorm}` || sNorm === dNorm) {
-          return { desaId: d.id, kelompokId: '' };
-        }
-      }
-
-      if (dId === 'pondok' || kId === 'pondok') {
+      if (normSum === 'pondok' || normSum.startsWith('pondok ')) {
         return { desaId: 'pondok', kelompokId: 'pondok' };
       }
-      if (dId || kId) {
-        return { desaId: dId, kelompokId: kId };
+
+      const klpParenMatch = String(sumberRaw || '').match(/^(.*?)\s*\(\s*desa\s+([^)]+)\s*\)$/i);
+      if (klpParenMatch) {
+        const dObj = findDesaByExcelLabel(klpParenMatch[2]);
+        const kHit = findKelompokByExcelLabel(klpParenMatch[1], dObj);
+        if (kHit) return { desaId: kHit.desa.id, kelompokId: kHit.klp.id };
+        if (dObj) return { desaId: dObj.id, kelompokId: '' };
       }
-      return { desaId: '', kelompokId: '' };
+
+      if (normSum.startsWith('desa ')) {
+        const dObj = findDesaByExcelLabel(sumberRaw);
+        if (dObj) return { desaId: dObj.id, kelompokId: '' };
+      }
+
+      const directKlp = findKelompokByExcelLabel(sumberRaw, null);
+      if (directKlp) return { desaId: directKlp.desa.id, kelompokId: directKlp.klp.id };
+
+      const directDesa = findDesaByExcelLabel(sumberRaw);
+      if (directDesa) return { desaId: directDesa.id, kelompokId: '' };
+
+      return { desaId: desaIdIn, kelompokId: klpIdIn };
     }
 
-    function normalizeImportedUraian(uraianRaw, desaId, kelompokId, sumber) {
-      const trimmed = String(uraianRaw || 'Lain-lain').trim();
-      const uNorm = normImportText(trimmed);
-      const isPondok = desaId === 'pondok' || kelompokId === 'pondok' || normImportText(sumber) === 'pondok';
-      if (isPondok && (uNorm === 'ir' || uNorm === 'ir pondok' || uNorm === 'ir_pondok')) {
+    function normalizeImportedUraian(uraianRaw, desaId = '', kelompokId = '', sumberRaw = '') {
+      const uNorm = normImportText(uraianRaw);
+      const sNorm = normImportText(sumberRaw);
+      const isPondok = desaId === 'pondok' || kelompokId === 'pondok' || sNorm === 'pondok' || uNorm === 'ir_pondok' || uNorm === 'ir pondok';
+
+      if (isPondok && (uNorm === 'ir' || uNorm === 'ir (infaq rutin)' || uNorm === 'ir_pondok' || uNorm === 'ir pondok')) {
         return 'IR_PONDOK';
       }
-      const found = URAIAN_PEMASUKAN_TYPES.find(
-        t => normImportText(t.value) === uNorm || normImportText(t.label) === uNorm
+      if (!uNorm) return 'Lain-lain';
+
+      const found = URAIAN_PEMASUKAN_TYPES.find(t =>
+        normImportText(t.value) === uNorm || normImportText(t.label) === uNorm
       );
-      return found ? found.value : trimmed;
+      if (found) return found.value;
+
+      if (uNorm === 'infaq rutin') return 'IR';
+      if (uNorm === 'sodaqoh' || uNorm === 'sodakoh' || uNorm === 'sodaqoh umum') return 'Sodaqoh';
+
+      return String(uraianRaw).trim();
     }
 
-    function getPemasukanSumberKey(item) {
-      if (!item) return '';
-      const target = resolveImportedPemasukanTarget(item.sumber, item.desaId, item.kelompokId);
-      if (target.desaId === 'pondok' || target.kelompokId === 'pondok') return 'pondok';
-      if (target.kelompokId) return `klp:${normImportText(target.kelompokId)}`;
-      if (target.desaId) return `desa:${normImportText(target.desaId)}`;
-      return `sumber:${normImportText(item.sumber)}`;
-    }
+    function getPemasukanSlotKey(it) {
+      if (!it) return '';
+      const tahun = String(it.tahun || (it.tanggal || '').slice(0, 4) || appState.activeYear);
+      const mIdx = getItemMonthIdx(it);
+      if (mIdx < 0) return '';
 
-    function getPemasukanUraianKey(item) {
-      if (!item) return '';
-      return normImportText(normalizeImportedUraian(item.uraianJenis, item.desaId, item.kelompokId, item.sumber));
-    }
+      const target = resolveImportedPemasukanTarget(it.sumber, it.desaId, it.kelompokId);
+      const uVal = normalizeImportedUraian(it.uraianJenis, target.desaId, target.kelompokId, it.sumber);
+      const uNorm = normImportText(uVal);
 
-    function getPemasukanSlotKey(item) {
-      if (!item) return '';
-      const yr = String(item.tahun || (item.tanggal || '').slice(0, 4) || appState.activeYear);
-      const mIdx = parseInt((item.tanggal || '').slice(5, 7), 10) - 1;
-      if (Number.isNaN(mIdx) || mIdx < 0 || mIdx > 11) return '';
-      const target = resolveImportedPemasukanTarget(item.sumber, item.desaId, item.kelompokId);
-      const uKey = getPemasukanUraianKey(item);
-      const isPondok = target.desaId === 'pondok' || target.kelompokId === 'pondok' || uKey === 'ir_pondok';
-      if (isPondok && (uKey === 'ir_pondok' || uKey === 'ir')) {
-        return `${yr}|${mIdx}|pondok|ir_pondok`;
+      if (target.desaId === 'pondok' || target.kelompokId === 'pondok' || uNorm === 'ir_pondok') {
+        return `${tahun}|${mIdx}|pondok|${uNorm}`;
       }
-      const sKey = getPemasukanSumberKey(item);
-      return `${yr}|${mIdx}|${sKey}|${uKey}`;
+      if (target.kelompokId) {
+        return `${tahun}|${mIdx}|klp:${normImportText(target.kelompokId)}|${uNorm}`;
+      }
+      if (target.desaId) {
+        return `${tahun}|${mIdx}|desa:${normImportText(target.desaId)}|${uNorm}`;
+      }
+      return `${tahun}|${mIdx}|umum|${uNorm}`;
     }
 
     function buildPemasukanSlotTotals(list) {
-      const totals = new Map();
-      (list || []).forEach(item => {
-        const key = getPemasukanSlotKey(item);
+      const map = new Map();
+      (list || []).forEach(it => {
+        const key = getPemasukanSlotKey(it);
         if (!key) return;
-        totals.set(key, (totals.get(key) || 0) + (Number(item.nominal) || 0));
+        map.set(key, (map.get(key) || 0) + (Number(it.nominal) || 0));
       });
-      return totals;
+      return map;
     }
 
     function reconcilePemasukanImport(incomingRows, options = {}) {
       const mode = options.mode || 'SLOT_REPLACE';
       const targetYears = options.targetYears instanceof Set ? options.targetYears : new Set();
       const existingList = Array.isArray(appState.pemasukan) ? appState.pemasukan : [];
-      const usedExistingIds = new Set();
-      const matchedMap = new Map();
       const toUpsert = [];
       const toDeleteIds = [];
+      const usedExistingIds = new Set();
+      const matchedMap = new Map();
       let inserted = 0, updated = 0, unchanged = 0, deleted = 0;
 
-      const getMeta = (it) => ({
-        tahun: String(it.tahun || (it.tanggal || '').slice(0, 4) || appState.activeYear),
-        tanggal: String(it.tanggal || '').slice(0, 10),
-        month: String(it.tanggal || '').slice(5, 7),
-        sumberKey: getPemasukanSumberKey(it),
-        uraianKey: getPemasukanUraianKey(it),
-        slotKey: getPemasukanSlotKey(it),
-        buktiKey: normImportText(it.bukti),
-        ketKey: normImportText(it.keterangan),
-        nominal: Number(it.nominal) || 0
-      });
+      const getMeta = (it) => {
+        const tahun = String(it.tahun || (it.tanggal || '').slice(0, 4) || appState.activeYear);
+        const target = resolveImportedPemasukanTarget(it.sumber, it.desaId, it.kelompokId);
+        const uraianJenis = normalizeImportedUraian(it.uraianJenis, target.desaId, target.kelompokId, it.sumber);
+        return {
+          tahun,
+          tanggal: String(it.tanggal || '').slice(0, 10),
+          sumberKey: normImportText(it.sumber),
+          uraianKey: normImportText(uraianJenis),
+          uraianJenis,
+          desaId: target.desaId || '',
+          kelompokId: target.kelompokId || '',
+          slotKey: getPemasukanSlotKey({ ...it, tahun, uraianJenis, desaId: target.desaId, kelompokId: target.kelompokId }),
+          buktiKey: normImportText(it.bukti),
+          ketKey: normImportText(it.keterangan),
+          nominal: Number(it.nominal) || 0
+        };
+      };
 
       const incomingMeta = incomingRows.map((inc, idx) => ({ inc, idx, m: getMeta(inc) }));
       const touchedSlots = new Set(incomingMeta.map(w => w.m.slotKey).filter(Boolean));
-      const isExistingInScope = (em) => (mode === 'FULL_YEAR' ? targetYears.has(em.tahun) : touchedSlots.has(em.slotKey));
+      const touchedMonths = new Set(
+        incomingMeta
+          .map(w => {
+            const mo = String(w.m.tanggal || '').slice(5, 7);
+            return mo ? `${w.m.tahun}|${mo}` : '';
+          })
+          .filter(Boolean)
+      );
+      const isExistingInScope = (em) => {
+        if (mode === 'FULL_YEAR') return targetYears.has(em.tahun);
+        if (mode === 'MONTH_REPLACE') {
+          const mo = String(em.tanggal || '').slice(5, 7);
+          return mo ? touchedMonths.has(`${em.tahun}|${mo}`) : false;
+        }
+        return touchedSlots.has(em.slotKey);
+      };
 
       const existingMeta = existingList.map(ex => ({ ex, m: getMeta(ex) }));
       const scopedExistingMeta = existingMeta.filter(w => isExistingInScope(w.m));
@@ -5570,7 +6572,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (positiveOnly && !(incWrap.m.nominal > 0)) continue;
           const hit = scopedExistingMeta.find(exWrap =>
             !usedExistingIds.has(exWrap.ex.id) &&
-            (mode === 'FULL_YEAR' || exWrap.m.slotKey === incWrap.m.slotKey) &&
+            (mode === 'FULL_YEAR' || mode === 'MONTH_REPLACE' || exWrap.m.slotKey === incWrap.m.slotKey) &&
             predicate(exWrap.m, incWrap.m)
           );
           if (hit) {
@@ -5581,27 +6583,25 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       };
 
       runPass((em, im) =>
-        em.tahun === im.tahun && em.tanggal === im.tanggal && em.sumberKey === im.sumberKey &&
-        em.uraianKey === im.uraianKey && em.buktiKey === im.buktiKey && em.ketKey === im.ketKey &&
+        em.tahun === im.tahun && em.tanggal === im.tanggal && em.slotKey === im.slotKey &&
+        em.buktiKey === im.buktiKey && em.ketKey === im.ketKey &&
         importNumbersEqual(em.nominal, im.nominal)
       );
       runPass((em, im) =>
-        em.tahun === im.tahun && em.tanggal === im.tanggal && em.sumberKey === im.sumberKey &&
-        em.uraianKey === im.uraianKey && em.buktiKey === im.buktiKey && em.ketKey === im.ketKey
+        em.tahun === im.tahun && em.tanggal === im.tanggal && em.slotKey === im.slotKey &&
+        em.buktiKey === im.buktiKey && em.ketKey === im.ketKey
       );
       runPass((em, im) =>
-        em.tahun === im.tahun && em.tanggal === im.tanggal && em.sumberKey === im.sumberKey &&
-        em.uraianKey === im.uraianKey && em.buktiKey === im.buktiKey &&
-        importNumbersEqual(em.nominal, im.nominal), true
+        em.tahun === im.tahun && em.tanggal === im.tanggal && em.slotKey === im.slotKey &&
+        em.buktiKey === im.buktiKey && importNumbersEqual(em.nominal, im.nominal), true
       );
       runPass((em, im) =>
-        em.tahun === im.tahun && em.tanggal === im.tanggal && em.sumberKey === im.sumberKey &&
-        em.uraianKey === im.uraianKey && em.ketKey === im.ketKey &&
-        importNumbersEqual(em.nominal, im.nominal), true
+        em.tahun === im.tahun && em.tanggal === im.tanggal && em.slotKey === im.slotKey &&
+        em.ketKey === im.ketKey && importNumbersEqual(em.nominal, im.nominal), true
       );
       runPass((em, im) =>
         Boolean(im.buktiKey) && em.tahun === im.tahun && em.buktiKey === im.buktiKey &&
-        em.sumberKey === im.sumberKey && em.uraianKey === im.uraianKey
+        em.slotKey === im.slotKey
       );
       runPass((em, im) => Boolean(em.slotKey) && em.slotKey === im.slotKey, true);
 
@@ -5618,17 +6618,17 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           } else if (mInc.nominal > 0) {
             const mEx = match.mEx;
             const hasChange = (
-              mEx.tanggal !== mInc.tanggal || mEx.sumberKey !== mInc.sumberKey ||
-              mEx.uraianKey !== mInc.uraianKey || !importNumbersEqual(mEx.nominal, mInc.nominal) ||
+              mEx.tanggal !== mInc.tanggal || mEx.slotKey !== mInc.slotKey ||
+              mEx.sumberKey !== mInc.sumberKey || !importNumbersEqual(mEx.nominal, mInc.nominal) ||
               mEx.buktiKey !== mInc.buktiKey || mEx.ketKey !== mInc.ketKey
             );
             if (hasChange) {
               ex.tahun = mInc.tahun;
               ex.tanggal = mInc.tanggal;
-              ex.desaId = inc.desaId;
-              ex.kelompokId = inc.kelompokId;
+              ex.desaId = mInc.desaId;
+              ex.kelompokId = mInc.kelompokId;
               ex.sumber = inc.sumber;
-              ex.uraianJenis = inc.uraianJenis;
+              ex.uraianJenis = mInc.uraianJenis;
               ex.nominal = mInc.nominal;
               ex.bukti = inc.bukti;
               ex.keterangan = inc.keterangan;
@@ -5639,7 +6639,18 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             }
           }
         } else if (mInc.nominal > 0) {
-          const created = { id: generateId('in_imp'), ...inc };
+          const created = {
+            id: generateId('in_imp'),
+            tahun: mInc.tahun,
+            tanggal: mInc.tanggal,
+            desaId: mInc.desaId,
+            kelompokId: mInc.kelompokId,
+            sumber: inc.sumber,
+            uraianJenis: mInc.uraianJenis,
+            nominal: mInc.nominal,
+            bukti: inc.bukti,
+            keterangan: inc.keterangan
+          };
           existingList.push(created);
           toUpsert.push(created);
           inserted++;
@@ -5667,10 +6678,10 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       const mode = options.mode || 'SLOT_REPLACE';
       const targetYears = options.targetYears instanceof Set ? options.targetYears : new Set();
       const existingList = Array.isArray(appState.pengeluaran) ? appState.pengeluaran : [];
-      const usedExistingIds = new Set();
-      const matchedMap = new Map();
       const toUpsert = [];
       const toDeleteIds = [];
+      const usedExistingIds = new Set();
+      const matchedMap = new Map();
       let inserted = 0, updated = 0, unchanged = 0, deleted = 0;
 
       const getMeta = (it) => {
@@ -5693,7 +6704,22 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
 
       const incomingMeta = incomingRows.map((inc, idx) => ({ inc, idx, m: getMeta(inc) }));
       const touchedSlots = new Set(incomingMeta.map(w => w.m.slotKey).filter(Boolean));
-      const isExistingInScope = (em) => (mode === 'FULL_YEAR' ? targetYears.has(em.tahun) : touchedSlots.has(em.slotKey));
+      const touchedMonths = new Set(
+        incomingMeta
+          .map(w => {
+            const mo = String(w.m.tanggal || '').slice(5, 7);
+            return mo ? `${w.m.tahun}|${mo}` : '';
+          })
+          .filter(Boolean)
+      );
+      const isExistingInScope = (em) => {
+        if (mode === 'FULL_YEAR') return targetYears.has(em.tahun);
+        if (mode === 'MONTH_REPLACE') {
+          const mo = String(em.tanggal || '').slice(5, 7);
+          return mo ? touchedMonths.has(`${em.tahun}|${mo}`) : false;
+        }
+        return touchedSlots.has(em.slotKey);
+      };
 
       const existingMeta = existingList.map(ex => ({ ex, m: getMeta(ex) }));
       const scopedExistingMeta = existingMeta.filter(w => isExistingInScope(w.m));
@@ -5704,7 +6730,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           if (positiveOnly && !(incWrap.m.nominal > 0)) continue;
           const hit = scopedExistingMeta.find(exWrap =>
             !usedExistingIds.has(exWrap.ex.id) &&
-            (mode === 'FULL_YEAR' || exWrap.m.slotKey === incWrap.m.slotKey) &&
+            (mode === 'FULL_YEAR' || mode === 'MONTH_REPLACE' || exWrap.m.slotKey === incWrap.m.slotKey) &&
             predicate(exWrap.m, incWrap.m)
           );
           if (hit) {
@@ -5857,15 +6883,25 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       if (!cell) return { raw: '', val: 0, formula: '', isAutoJournalFormula: false, isBlank: true, isExplicitZero: false };
       const formula = typeof cell.f === 'string' ? cell.f : '';
       const isAutoJournalFormula = Boolean(formula && /JURNAL\s+PEMASUKAN/i.test(formula));
-      const raw = cell.v !== undefined && cell.v !== null ? cell.v : (cell.w !== undefined && cell.w !== null ? cell.w : '');
-      const strRaw = String(raw).trim();
-      const isBlank = strRaw === '' || strRaw === '-';
-      if (isBlank) {
-        return { raw: '', val: 0, formula, isAutoJournalFormula, isBlank: true, isExplicitZero: false };
-      }
-      const val = parseExcelNumberCell(raw);
-      const isExplicitZero = val === 0 && (raw === 0 || /^(?:rp\s*)?0(?:[.,]0+)?$/i.test(strRaw));
-      return { raw, val, formula, isAutoJournalFormula, isBlank: false, isExplicitZero };
+      const raw = cell.v === undefined || cell.v === null ? '' : cell.v;
+      const rawStr = String(raw).trim();
+      const isDash = rawStr === '-' || rawStr === '—' || rawStr === '–';
+      const isBlank = rawStr === '' || isDash;
+      const parsedNum = isBlank ? 0 : (typeof raw === 'number' ? raw : parseExcelNumberCell(rawStr));
+      const val = Number.isFinite(parsedNum) ? parsedNum : 0;
+      const isExplicitZero = !isBlank && val === 0 && /^(0+|rp\s*0+([.,]0+)?|0+[.,]0+)$/i.test(rawStr.replace(/\s+/g, ' '));
+      return { raw, val, formula, isAutoJournalFormula, isBlank, isExplicitZero };
+    }
+
+    function isStandaloneTemplateSheet(ws) {
+      if (!ws) return false;
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const topText = rows.slice(0, 3).flat().map(v => String(v || '')).join(' ').toUpperCase();
+      return (
+        topText.includes('TEMPLATE REKAPITULASI IR') ||
+        topText.includes('TEMPLATE SODAKOH DESA') ||
+        topText.includes('TEMPLATE PATEN SIKEUDA JEPARA')
+      );
     }
 
     function isBlankSikuedaWorkbook(wb) {
@@ -6201,6 +7237,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
     function reconcileMatrixCellsImport(matrixCells, oldSlotTotals, originalExistingIds, inRes, options = {}) {
       const hasSheetIn = Boolean(options.hasSheetIn);
       const isBlankTemplateFile = Boolean(options.isBlankTemplateFile);
+      const allowBlankDelete = Boolean(options.allowBlankDelete);
+      const skipBlankCells = Boolean(options.skipBlankCells);
       const upsertMap = new Map((inRes.toUpsert || []).map(it => [it.id, it]));
       const deleteSet = new Set(inRes.toDeleteIds || []);
       let matrixInserted = 0;
@@ -6220,7 +7258,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
         const shouldApply = (() => {
           if (hasSheetIn && cell.isAutoJournalFormula) return false;
           if (cell.isBlank) {
-            return !isBlankTemplateFile && hasSheetIn && oldVal > 0 && !cell.isAutoJournalFormula;
+            if (skipBlankCells) return false;
+            return !isBlankTemplateFile && (hasSheetIn || allowBlankDelete) && oldVal > 0 && !cell.isAutoJournalFormula;
           }
           if (cell.isExplicitZero) {
             return curVal > 0;
@@ -6293,8 +7332,8 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       reader.onload = async (ev) => {
         try {
           const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-          const parsedIn = [];
-          const parsedOut = [];
+          let parsedIn = [];
+          let parsedOut = [];
           const yr = String(appState.activeYear);
           const isBlankTemplateFile = isBlankSikuedaWorkbook(wb);
 
@@ -6354,34 +7393,126 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           const sheetSdq = findExcelSheet(wb, ['SODAKOH DESA', 'SODAQOH DESA']);
           const parsedIr = parseRekapIrSheet(sheetIr, inMeta.year || yr);
           const parsedSdq = parseSodaqohDesaSheet(sheetSdq, inMeta.year || yr);
-          const matrixCells = [...parsedIr.cells, ...parsedSdq.cells];
-          const hasManualPositiveMatrix = matrixCells.some(c => !c.isAutoJournalFormula && c.nominal > 0);
+          let irCells = parsedIr.cells;
+          let sdqCells = parsedSdq.cells;
+          let effectiveSdqMonth = parsedSdq.monthIdx;
 
-          if (!parsedIn.length && !parsedOut.length && !matrixCells.length && !inMeta.isOfficialFull && !outMeta.isOfficialFull) {
+          if (!parsedIn.length && !parsedOut.length && !irCells.length && !sdqCells.length && !inMeta.isOfficialFull && !outMeta.isOfficialFull) {
             showToast('Tidak ditemukan data valid pada sheet JURNAL / REKAP IR KELOMPOK / SODAKOH DESA.', 'warning');
             return;
           }
 
+          // Deteksi tahun aktual dari baris jurnal terlebih dahulu (agar judul template lama tidak salah menimpa tahun sebelumnya)
+          const journalRowYears = Array.from(new Set([...parsedIn, ...parsedOut].map(x => String(x.tahun)).filter(Boolean)));
+          const hasManualIr = irCells.some(c => !c.isAutoJournalFormula && c.nominal > 0);
+          const hasManualSdq = sdqCells.some(c => !c.isAutoJournalFormula && c.nominal > 0);
+          const detectedYearsSet = new Set(journalRowYears);
+
+          if (journalRowYears.length === 0 || hasManualIr) {
+            if (irCells.length && parsedIr.year) detectedYearsSet.add(String(parsedIr.year));
+          }
+          if (journalRowYears.length === 0 || hasManualSdq) {
+            if (sdqCells.length && parsedSdq.year) detectedYearsSet.add(String(parsedSdq.year));
+          }
+          if (detectedYearsSet.size === 0 && inMeta.year) detectedYearsSet.add(String(inMeta.year));
+          if (detectedYearsSet.size === 0 && outMeta.year) detectedYearsSet.add(String(outMeta.year));
+
+          const detectedYears = Array.from(detectedYearsSet).sort();
+          const hasPositiveData =
+            parsedIn.some(x => x.nominal > 0) ||
+            parsedOut.some(x => x.nominal > 0) ||
+            irCells.some(c => c.nominal > 0 || c.isExplicitZero) ||
+            sdqCells.some(c => c.nominal > 0 || c.isExplicitZero);
+
+          let allowYearSwitch = false;
+          let skipBlankMatrixCells = false;
+
+          if (!isBlankTemplateFile && hasPositiveData && detectedYears.length > 0) {
+            if (!detectedYears.includes(yr)) {
+              const choice = await promptImportPeriodChoice({
+                title: 'Tahun File Excel Berbeda',
+                message: `File Excel terdeteksi untuk tahun ${detectedYears.join(', ')}, sedangkan Tahun Aktif aplikasi saat ini adalah ${yr}. Pilih mengimpor ke tahun ${yr} agar data & ringkasan tahun ${detectedYears.join(', ')} tetap terkunci dan tidak berubah.`,
+                activeLabel: `Impor ke Tahun ${yr} (Data ${detectedYears.join(', ')} Aman)`,
+                fileLabel: `Update Arsip Tahun ${detectedYears.join(', ')}`
+              });
+              if (choice === 'CANCEL') return;
+              if (choice === 'ACTIVE') {
+                parsedIn = parsedIn.map(x => ({ ...x, tahun: yr, tanggal: remapDateToYear(x.tanggal, yr) }));
+                parsedOut = parsedOut.map(x => ({ ...x, tahun: yr, tanggal: remapDateToYear(x.tanggal, yr) }));
+                irCells = remapMatrixCellsPeriod(irCells, yr, null);
+                sdqCells = remapMatrixCellsPeriod(sdqCells, yr, null);
+                skipBlankMatrixCells = true;
+              } else {
+                allowYearSwitch = true;
+              }
+            } else if (detectedYears.length > 1) {
+              const otherYears = detectedYears.filter(y => y !== yr);
+              const choice = await promptImportPeriodChoice({
+                title: 'File Excel Berisi Lebih Dari Satu Tahun',
+                message: `File Excel memuat data untuk tahun ${detectedYears.join(', ')}. Tahun Aktif saat ini adalah ${yr}. Pilih hanya mengimpor tahun ${yr} agar data tahun ${otherYears.join(', ')} tetap aman dan tidak menumpuk.`,
+                activeLabel: `Hanya Impor Tahun ${yr} (Tahun ${otherYears.join(', ')} Aman)`,
+                fileLabel: 'Impor Semua Tahun di File'
+              });
+              if (choice === 'CANCEL') return;
+              if (choice === 'ACTIVE') {
+                parsedIn = parsedIn.filter(x => String(x.tahun) === yr);
+                parsedOut = parsedOut.filter(x => String(x.tahun) === yr);
+                irCells = irCells.filter(c => String(c.tahun) === yr);
+                sdqCells = sdqCells.filter(c => String(c.tahun) === yr);
+              } else {
+                allowYearSwitch = true;
+              }
+            } else {
+              // Tahun baris sesuai dengan tahun aktif; selaraskan matriks jika judul sheet masih memakai tahun template lama
+              if (irCells.length && String(parsedIr.year) !== yr) {
+                irCells = remapMatrixCellsPeriod(irCells, yr, null);
+                skipBlankMatrixCells = true;
+              }
+              if (sdqCells.length && String(parsedSdq.year) !== yr) {
+                sdqCells = remapMatrixCellsPeriod(sdqCells, yr, null);
+                skipBlankMatrixCells = true;
+              }
+            }
+          }
+
+          // Bila file tidak memiliki baris jurnal pemasukan tetapi memiliki input manual Sodakoh Desa pada bulan berbeda
+          const activeSdqMonth = Math.max(0, Math.min(11, parseInt(selectedSdqMonth, 10) || 0));
+          if (parsedIn.length === 0 && hasManualSdq && effectiveSdqMonth !== activeSdqMonth) {
+            const choiceSdq = await promptImportPeriodChoice({
+              title: 'Bulan Sodakoh Desa Berbeda',
+              message: `Sheet Sodakoh Desa terdeteksi untuk bulan ${MONTHS_FULL[effectiveSdqMonth]} ${yr}, sedangkan pilihan bulan aktif adalah ${MONTHS_FULL[activeSdqMonth]} ${yr}.`,
+              activeLabel: `Impor ke ${MONTHS_FULL[activeSdqMonth]} ${yr} (${MONTHS_FULL[effectiveSdqMonth]} Aman)`,
+              fileLabel: `Update ${MONTHS_FULL[effectiveSdqMonth]} ${yr}`
+            });
+            if (choiceSdq === 'CANCEL') return;
+            if (choiceSdq === 'ACTIVE') {
+              sdqCells = remapMatrixCellsPeriod(sdqCells, yr, activeSdqMonth);
+              effectiveSdqMonth = activeSdqMonth;
+              skipBlankMatrixCells = true;
+            }
+          }
+
+          const matrixCells = [...irCells, ...sdqCells];
+
           const oldSlotTotals = buildPemasukanSlotTotals(appState.pemasukan);
           const originalExistingIds = new Set((appState.pemasukan || []).map(x => x.id));
 
-          const useFullYearIn = !isBlankTemplateFile && inMeta.isOfficialFull && !(parsedIn.length === 0 && hasManualPositiveMatrix);
-          const inTargetYears = new Set(inMeta.year ? [inMeta.year] : parsedIn.map(x => String(x.tahun)).filter(Boolean));
+          // Gunakan MONTH_REPLACE agar hanya bulan yang benar-benar ada di file yang direkonsiliasi,
+          // sehingga bulan maupun tahun sebelumnya tetap utuh dan tidak terjadi penumpukan data.
+          const useMonthReplaceIn = !isBlankTemplateFile && inMeta.isOfficialFull && parsedIn.length > 0;
           const inRes = reconcilePemasukanImport(parsedIn, {
-            mode: useFullYearIn ? 'FULL_YEAR' : 'SLOT_REPLACE',
-            targetYears: inTargetYears
+            mode: useMonthReplaceIn ? 'MONTH_REPLACE' : 'SLOT_REPLACE'
           });
 
           const mxRes = reconcileMatrixCellsImport(matrixCells, oldSlotTotals, originalExistingIds, inRes, {
             hasSheetIn: Boolean(sheetIn),
-            isBlankTemplateFile
+            isBlankTemplateFile,
+            skipBlankCells: skipBlankMatrixCells
           });
 
-          const useFullYearOut = !isBlankTemplateFile && outMeta.isOfficialFull;
-          const outTargetYears = new Set(outMeta.year ? [outMeta.year] : parsedOut.map(x => String(x.tahun)).filter(Boolean));
+          const useMonthReplaceOut = !isBlankTemplateFile && outMeta.isOfficialFull && parsedOut.length > 0;
           const outRes = reconcilePengeluaranImport(parsedOut, {
-            mode: useFullYearOut ? 'FULL_YEAR' : 'SLOT_REPLACE',
-            targetYears: outTargetYears
+            mode: useMonthReplaceOut ? 'MONTH_REPLACE' : 'SLOT_REPLACE'
           });
 
           const totalInserted = inRes.inserted + mxRes.matrixInserted + outRes.inserted;
@@ -6400,7 +7531,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
           }
 
           if (mxRes.sdqChanged) {
-            selectedSdqMonth = String(parsedSdq.monthIdx);
+            selectedSdqMonth = String(effectiveSdqMonth);
             const sdqSel = document.getElementById('filter-sdq-month');
             if (sdqSel) sdqSel.value = selectedSdqMonth;
           }
@@ -6410,7 +7541,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
             ...inRes.toUpsert.map(x => String(x.tahun || '')).filter(Boolean),
             ...outRes.toUpsert.map(x => String(x.tahun || '')).filter(Boolean)
           ]);
-          if (allChangedYears.size > 0 && !allChangedYears.has(String(appState.activeYear))) {
+          if (allowYearSwitch && allChangedYears.size > 0 && !allChangedYears.has(String(appState.activeYear))) {
             appState.activeYear = Array.from(allChangedYears)[0];
           }
 
@@ -6573,6 +7704,12 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       downloadAmilExcelTemplate,
       exportAmilToExcel,
       importAmilFromExcel,
+      downloadIrExcelTemplate,
+      exportIrToExcel,
+      importIrOnlyFromExcel,
+      downloadSdqExcelTemplate,
+      exportSodaqohToExcel,
+      importSodaqohOnlyFromExcel,
       saveMasterSettings,
       addNewDesa,
       deleteDesa,
@@ -6594,6 +7731,7 @@ CREATE POLICY "sikeuda_pengeluaran_all" ON public.sikeuda_pengeluaran FOR ALL US
       toggleAdminResetConfirmBtn,
       executeAdminResetAllData,
       closeConfirmModal,
+      closeImportPeriodModal,
       triggerInstallPwaApp
     });
 
